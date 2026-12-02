@@ -1,0 +1,56 @@
+diff --git a/dist/index.html b/dist/index.html
+index 1e1e71a..3048b41 100644
+--- a/dist/index.html
++++ b/dist/index.html
+@@ -2,19 +2,19 @@
+ <html lang="zh-CN">
+ <head>
+   <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+-  <meta name="theme-color" content="#eed6a7"><title>物屿 · 林间书房</title>
++  <meta name="theme-color" content="#eed6a7"><title>物品收纳 · 独立版</title>
+   <link rel="stylesheet" href="studio.css?v=6"><link rel="stylesheet" href="world.css?v=6">
+ </head>
+ <body>
+ <main id="play">
+   <section id="stage" aria-label="建造场景">
+-    <canvas id="room" tabindex="0" aria-label="林间书房，点地面摆放物件，点顶面或侧面继续搭建，拖动旋转视角。"></canvas>
++    <canvas id="room" tabindex="0" aria-label="房间场景，点地面摆放物件，点顶面或侧面继续搭建，拖动旋转视角。"></canvas>
+     <button id="cabPin" hidden title="打开抽屉">窗边矮柜</button>
+     <p id="graphicsError" hidden>设备未能启动 3D 场景。请开启浏览器硬件加速后刷新。物品仍可通过总览查看。</p>
+   </section>
+   <header class="hudhead">
+     <div class="identity"><div class="room-icon" aria-hidden="true"><img id="roomEmblem" alt=""></div>
+-      <div class="identity-copy"><span class="eyebrow">物屿 · 林间小屋</span><h1 id="roomTitle">我的书房</h1></div>
++      <div class="identity-copy"><span class="eyebrow">我的家 · 独立版</span><h1 id="roomTitle">书房</h1></div>
+       <button id="configure" class="settings-icon" aria-label="小屋设置" title="小屋设置">⋯</button>
+     </div>
+     <div class="switch" role="group" aria-label="切换模式"><button id="layout" aria-pressed="true">建造</button><button id="browse" aria-pressed="false">找物</button></div>
+@@ -47,8 +47,27 @@
+   <header><h2>小屋设置</h2><button type="button" data-close aria-label="关闭设置">×</button></header>
+   <label>房间名称<input id="roomName" required maxlength="24"></label><label>柜子名称<input id="cabName" required maxlength="24"></label>
+   <div class="fields"><label>柜体配色<select id="finishColor"><option value="honey">蜂蜜木</option><option value="sage">鼠尾草绿</option><option value="cherry">樱桃木</option></select></label><label>抽屉数量<input type="number" id="bayCount" required min="1" max="6"></label></div><p class="caption" id="mergeNote"></p>
+-  <div class="actions"><button type="button" data-close>取消</button><button class="primary" id="saveRoom">保存设置</button></div><div class="error" role="alert"></div>
++  <div class="actions"><button type="button" id="exportHomeRecord">导出收纳记录</button><button type="button" data-close>取消</button><button class="primary" id="saveRoom">保存设置</button></div><div class="error" role="alert"></div>
+ </form></dialog>
++<script>
++document.getElementById('exportHomeRecord').addEventListener('click', () => {
++  const feedback = document.querySelector('#settingsForm .error');
++  try {
++    const raw = localStorage.getItem('wuyu.study.v1');
++    if (!raw) { feedback.textContent = '当前浏览器还没有已保存的独立版记录。'; return; }
++    const sourceKey = 'mylife.storage.export-source';
++    const sourceId = localStorage.getItem(sourceKey) || crypto.randomUUID();
++    localStorage.setItem(sourceKey, sourceId);
++    const record = JSON.parse(raw);
++    const blob = new Blob([JSON.stringify({ format: 'mylife-legacy-room', sourceId, record })], { type: 'application/json' });
++    const url = URL.createObjectURL(blob);
++    const link = document.createElement('a');
++    link.href = url; link.download = '家庭收纳记录.json'; link.click();
++    setTimeout(() => URL.revokeObjectURL(url), 1500);
++    feedback.textContent = '已导出。进入 ML 的「物品收纳」，在房间设置里导入这份文件。';
++  } catch { feedback.textContent = '无法导出，请检查当前浏览器的存储权限。'; }
++});
++</script>
+ <dialog id="blankDialog"><header><h2>收起这次的布置？</h2></header><p>搭好的地面、隔断和摆件会一并收起。斗柜与物品记录会保留，布置可以撤回。</p><div class="actions"><button data-close>取消</button><button class="primary" id="confirmBlank">收起布置</button></div></dialog>
+ <script src="vendor/three.min.js"></script><script src="cottage-atlas.js?v=6"></script><script src="cottage.js?v=6"></script><script src="block-world.js?v=6"></script><script src="studio.js?v=6"></script>
+ </body></html>

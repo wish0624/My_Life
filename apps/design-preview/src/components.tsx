@@ -2,8 +2,9 @@ import { useEffect, useId, useRef } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export type Theme = 'light' | 'dark';
-export type IconName = 'arrow' | 'chevron' | 'check' | 'close' | 'menu' | 'hanger' | 'grid' | 'sun' | 'moon' | 'spark' | 'user' | 'plus' | 'refresh' | 'layers';
+export type IconName = 'arrow' | 'chevron' | 'check' | 'close' | 'menu' | 'hanger' | 'grid' | 'sun' | 'moon' | 'spark' | 'user' | 'plus' | 'refresh' | 'layers' | 'search';
 const paths: Record<IconName, ReactNode> = {
+  search: <><circle cx="10" cy="10" r="6.5" /><path d="m15 15 5 5" /></>,
   arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
   chevron: <path d="m9 5 7 7-7 7" />,
   check: <path d="m5 12 4 4L19 6" />,

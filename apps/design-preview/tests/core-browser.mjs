@@ -31,7 +31,7 @@ async function fits(target = page) {
   });
   assert.ok(layout.docW <= layout.w + 1 && layout.docH <= layout.h + 1 && layout.paneW <= layout.clientW + 1 && layout.paneH <= layout.clientH + 1 && layout.y === 0 && !layout.clipped.length, JSON.stringify(layout));
 }
-const screens = [['arrival','光启核心'], ['space','模块总览'], ['wardrobe','数字衣橱'], ['avatar','虚拟形象'], ['outfit','穿搭工作台']];
+const screens = [['arrival','光启核心'], ['space','模块总览'], ['wardrobe','数字衣橱'], ['avatar','虚拟形象'], ['outfit','穿搭工作台'], ['storage','物品收纳']];
 async function visit(hash, name) {
   await page.goto(url + '#' + hash); await screen(name); await page.locator('.hud-page').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
 }

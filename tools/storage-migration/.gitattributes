@@ -1,0 +1,2 @@
+legacy-offline.html -text -diff linguist-generated
+standalone-export.patch text eol=lf whitespace=-blank-at-eol

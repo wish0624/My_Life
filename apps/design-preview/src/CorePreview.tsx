@@ -1,21 +1,23 @@
-import { useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, Modal, Photo } from './components';
 import { CoreEnergy, CoreMark } from './CoreEnergy';
 import './core-preview.css';
 
-type ModuleId = 'wardrobe' | 'avatar' | 'outfit';
+const StorageWorkspace = lazy(() => import('./storage/StorageWorkspace'));
+type ModuleId = 'wardrobe' | 'avatar' | 'outfit' | 'storage';
 type Screen = 'arrival' | 'space' | ModuleId;
 type Filter = '全部' | '外套' | '收藏';
 const modules: { id: ModuleId; name: string }[] = [
   { id: 'wardrobe', name: '数字衣橱' },
   { id: 'avatar', name: '虚拟形象' },
   { id: 'outfit', name: '穿搭工作台' },
+  { id: 'storage', name: '物品收纳' },
 ];
 
 function readScreen(): Screen {
   const id = location.hash.slice(1);
-  if (id === 'space' || id === 'wardrobe' || id === 'avatar' || id === 'outfit') return id;
-  return 'arrival';
+  if (id === 'space') return id;
+  return modules.find(module => module.id === id)?.id ?? 'arrival';
 }
 
 export default function CorePreview() {
@@ -83,10 +85,13 @@ export default function CorePreview() {
     <svg viewBox="0 0 24 24" width="23" height="23" aria-hidden="true"><path d="m12 3 2.8 5.7 6.2.9-4.5 4.4 1.1 6.2L12 17.3l-5.6 2.9 1.1-6.2L3 9.6l6.2-.9Z" /></svg>
   </button>;
 
-  return <div className="core-preview" data-theme="dark" data-reduced-motion={reduced} data-igniting={igniting} data-step={step}>
+  const storage = screen === 'storage';
+  return <div className={'core-preview' + (storage ? ' core-storage' : '')} data-theme="dark" data-reduced-motion={reduced} data-igniting={igniting} data-step={step}>
     <header className="hud-header">
       <a href="#arrival" className="hud-brand" aria-label="MyLife，返回核心启动"><CoreMark /><span>MyLife</span></a>
+      {storage && <h1 ref={title} className="storage-page-title" id="work-title" tabIndex={-1}>物品收纳</h1>}
       <div className="hud-header-tools">
+        {storage && <a className="hud-back storage-exit" href="#space" aria-label="返回模块总览"><Icon name="grid" size={16} />模块总览</a>}
         <span className="hud-status" role="status" title={status}><span className="core-sr">{status}</span><i /><i /><i /></span>
         <button type="button" className="hud-settings" aria-label="浏览设置" title="浏览设置" aria-haspopup="dialog" onClick={() => setSettings(true)}><Icon name="menu" size={18} /></button>
       </div>
@@ -112,7 +117,10 @@ export default function CorePreview() {
         </a>)}</div>
       </section>}
 
-      {module && <section className="hud-page work-page" key={module.id} aria-labelledby="work-title">
+      {storage && <section className="hud-page storage-page" aria-labelledby="work-title">
+        <Suspense fallback={<p className="storage-loading" role="status">正在打开我的家…</p>}><StorageWorkspace /></Suspense>
+      </section>}
+      {module && !storage && <section className="hud-page work-page" key={module.id} aria-labelledby="work-title">
         <div className="hud-section-head"><h1 ref={title} id="work-title" tabIndex={-1}>{module.name}</h1>
           <a className="hud-back hud-tool" href="#space" aria-label="返回模块总览" title="返回模块总览"><Icon name="arrow" size={20} /></a></div>
         <div className={'work-panel panel-' + module.id}>
@@ -139,12 +147,12 @@ export default function CorePreview() {
       </section>}
     </main>
 
-    <footer className="hud-footer"><nav aria-label="页面导航">
+    {!storage && <footer className="hud-footer"><nav aria-label="页面导航">
       <a href="#arrival" aria-label="核心启动" title="核心启动" aria-current={step === 1 ? 'step' : undefined}><Icon name="spark" size={18} /></a><i />
       <a href="#space" aria-label="模块总览" title="模块总览" aria-current={step === 2 ? 'step' : undefined}><Icon name="grid" size={18} /></a><i />
       {lastModule ? <a href={'#' + lastModule} aria-label="模块工作区" title="模块工作区" aria-current={step === 3 ? 'step' : undefined}><Icon name="layers" size={19} /></a> :
         <span role="img" aria-label="模块工作区，尚未选择模块" title="尚未选择模块"><Icon name="layers" size={19} /></span>}
-    </nav></footer>
+    </nav></footer>}
 
     {settings && <Modal title="浏览设置" theme="dark" onClose={() => setSettings(false)}><div className="core-review"><label className="check-label"><input type="checkbox" checked={manualReduce} onChange={event => setManualReduce(event.target.checked)} />减少动态效果</label>
       {systemReduce && <p>系统已要求减少动态效果。</p>}
