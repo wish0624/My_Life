@@ -1,229 +1,230 @@
-# MyLife Design System v1.1
+# MyLife Design System v2（HUD 外壳 + 模块世界）
 
-状态：P0 **可执行设计基线，待高保真视觉验收**。本次补齐开发规则，不代表页面稿已完成或新增审美选择已获用户确认。
+状态：**现行规范**。由已落地的 HUD 视觉系统（`apps/design-preview`）整理而来，包含 `data-world` 世界层。取代 [Design System v1.1](archive/design-system-v1.1.md) 与原「HUD 视觉系统 v2」独立文档。**色值以代码为准**：本文 Token 表与实现保持一致，修改时先改代码再同步本文。
 
-> 应用外壳与模块工作区（我的衣橱、我的收纳箱）的颜色、字体、形状、组件以 [MyLife HUD 视觉系统 v2](hud-visual-system.md) 为准。本文继续作为 A/B 首页探索稿的归档基线。
+实现参考：[`hud.css`](../../../apps/design-preview/src/system/hud.css)（共享 Token + `deep-space` 默认值 + 共享组件类）、[`worlds.css`](../../../apps/design-preview/src/system/worlds.css)（世界层覆盖与背景）、[`components.tsx`](../../../apps/design-preview/src/components.tsx)（线性图标）。标注「规划中」的 Token 尚未在代码中存在，不得在模块 CSS 中引用。
 
-## 1. 方向与规范归属
+## 1. 结构与规范归属
 
-保留 **Mixed Theme + Rich Motion + Modern Spatial UI / 3D Editorial Design**：现代、偏写实、有质感的响应式平面网站。空间感由材质、摄影、光影、叠层和适度透视形成；不做 Low-poly、游戏世界、浮岛、自由漫游，不默认引入 Three.js。
+```text
+原始色板（--hud-ink-*、--hud-cyan-400 …，只被语义 Token 引用）
+  └ 共享 Token：字体、字号、间距、尺寸、动效 —— 所有世界相同
+      └ 世界层 [data-world="deep-space" | "cozy"]：表面、线条、文字、信号、阴影、圆角、背景
+          └ 模块识别 [data-module] → --module-tint：只用于识别装饰
+```
 
-| 内容 | 唯一规范来源 |
+| 内容 | 唯一来源 |
 | --- | --- |
-| 视觉定位与禁用方向 | [设计哲学](design-philosophy.md) |
-| 颜色、字体、间距、圆角、阴影、叠层与公共尺寸 Token | 本文 |
-| 断点、容器、栅格、跨设备布局 Token | [响应式规范](responsive-guidelines.md) |
-| 组件结构、变体、交互与异常状态 | [组件规范](component-spec.md) |
-| 动画 Token、触发、中断、降级与性能预算 | [Motion System](motion-system.md) |
-| 首页内容、主题分区与页面状态 | [首页规范](homepage-spec.md) |
-| 视觉检查、对比度证据与交付标准 | [设计验收](design-acceptance.md) |
+| 方向与禁区 | [设计哲学 v2](design-philosophy.md) |
+| Token、世界层、共享组件类、图标、内容画面 | 本文 |
+| 组件结构、变体与状态 | [组件规范](component-spec.md) |
+| 断点、容器、底部导航 | [响应式规范](responsive-guidelines.md) |
+| 动画模式、3D 预算、降级 | [Motion System](motion-system.md) |
+| 入口登录屏与模块总览 | [入口与模块总览规范](entry-overview-spec.md) |
+| 验收与对比度证据 | [设计验收](design-acceptance.md) |
 
-同一值只在所属文档定义，其他文档引用 Token 或规则。页面不能自行新建同义 Token、复制组件样式或覆盖共享值。变更先更新所属规范，再同步引用；仍有冲突时停止该处实现并记录差异，不凭文档日期猜测。
+三条硬规则：
 
-## 2. Token 与主题契约
+1. **只用语义 Token。** 模块 CSS 只引用 `--hud-*` / `--world-*` / `--module-tint`，不声明私有颜色、字体、圆角、阴影。HEX 只允许出现在 Token 定义与内容画面规则中。
+2. **语义信号全局一致。** `--hud-accent` = 焦点、选中、链接、可交互提示；`--hud-energy` = 主操作、收藏、点火。色值由世界决定，含义不变。
+3. **世界不改组件结构。** 世界层只覆盖颜色、阴影、圆角和背景 Token；尺寸、字体、间距、动效与行为只在共享层定义。
 
-- CSS 自定义属性统一使用 `--ml-` 前缀；颜色采用不透明 sRGB HEX，只有遮罩、阴影可使用 alpha。
-- 下表是完整 Light / Dark 语义色基线，不进行“浅色取反”。React 组件使用语义 Token，禁止直接引用品牌 HEX 当文字色或页面私有调色板。
-- P1 的运行时单一来源为 `src/styles/tokens.css`；本文是其规范依据。本次仅记录契约，不创建运行时代码。
-- `:root` 明确使用 Light；每个主题区域用 `data-theme="light|dark"` 完整覆盖全部主题色、阴影和 `color-scheme`。嵌套 Light 在 Dark 中也必须完整恢复，不依赖只在根节点定义的默认值。
-- Mixed Theme 是页面分区策略，不等于根据系统设置把整页反转。P0 不新增全站主题切换开关；`prefers-color-scheme` 不覆盖编辑指定的主题区域。
-- 按钮、输入框跟随所在区域。Portal 的弹窗、菜单、Tooltip 继承触发源区域的显式主题；跨区打开时记录触发源，不从 `body` 猜测。
-- 渐变、图片或半透明材质不能作为正文的唯一底色保障；文字块必须有通过对比度检查的实色衬底，或逐张检验素材最差位置。
+## 2. 模块、世界与路由
 
-### 2.1 原始品牌色（只用于素材与装饰）
+路由为 hash 路由（实现：`CorePreview.tsx`）。
 
-| Token | 值 | 使用边界 |
-| --- | --- | --- |
-| `--ml-brand-champagne` | #C4A779 | 少量品牌点缀；不是浅底正文色 |
-| `--ml-brand-silver` | #AEB7C2 | 材质与静态装饰 |
-| `--ml-brand-olive` | #78836E | 素材配色；不直接等同成功状态 |
-| `--ml-brand-terracotta` | #B87964 | 素材配色；不直接等同错误状态 |
-
-### 2.2 语义颜色
-
-| Token | Light | Dark | 用途 |
-| --- | --- | --- | --- |
-| `--ml-color-canvas` | #F5F3EF | #171A20 | 页面底色 |
-| `--ml-color-surface` | #FFFFFF | #20242C | 卡片、输入框、主要面板 |
-| `--ml-color-surface-raised` | #FFFFFF | #2B303A | 弹窗、菜单 |
-| `--ml-color-surface-subtle` | #EDEAE4 | #12151B | 媒体占位、内嵌区 |
-| `--ml-color-surface-hover` | #F0EDE7 | #292E38 | 中性组件悬停 |
-| `--ml-color-surface-pressed` | #E7E2D9 | #323945 | 中性组件按下 |
-| `--ml-color-text-primary` | #20232A | #F5F3EF | 主文字、功能图标 |
-| `--ml-color-text-secondary` | #565D68 | #B4BBC7 | 次级说明 |
-| `--ml-color-text-muted` | #5F6470 | #9CA5B3 | 辅助文字、placeholder；不可再减 opacity |
-| `--ml-color-border` | #E7E4DE | #3B414C | 装饰分隔、普通卡片边缘 |
-| `--ml-color-border-control` | #7C8089 | #8993A3 | 输入、未选复选框等必需边界 |
-| `--ml-color-border-hover` | #565D68 | #B4BBC7 | 控件 hover 边界 |
-| `--ml-color-focus` | #71552D | #D8BF95 | 键盘焦点环 |
-| `--ml-color-accent` | #71552D | #D8BF95 | 品牌语义文字、选中标记 |
-| `--ml-color-link` | #71552D | #D8BF95 | 正文链接，默认下划线 |
-| `--ml-color-link-hover` | #5A4120 | #E9D4B0 | 链接 hover |
-| `--ml-color-link-pressed` | #48331A | #C4A779 | 链接 active |
-| `--ml-color-selection-bg` | #EDE4D6 | #353128 | 选中卡片、Tab、文本选区 |
-| `--ml-color-selection-fg` | #71552D | #D8BF95 | 选中内容与边界 |
-| `--ml-color-action-bg` | #171A20 | #F5F3EF | 主按钮 |
-| `--ml-color-action-hover` | #292E38 | #FFFFFF | 主按钮 hover |
-| `--ml-color-action-pressed` | #3A414D | #E6E1D9 | 主按钮 active |
-| `--ml-color-action-fg` | #FFFFFF | #171A20 | 主按钮文字与图标 |
-| `--ml-color-disabled-bg` | #ECE9E3 | #252A33 | 禁用控件 |
-| `--ml-color-disabled-fg` | #70737B | #8D96A5 | 禁用文字；原因说明用正常正文色 |
-| `--ml-color-disabled-border` | #D5D1C9 | #454D59 | 禁用边界 |
-| `--ml-color-success-bg` | #E7EEE5 | #24352A | 成功提示浅底 |
-| `--ml-color-success-fg` | #425B3D | #B4D2AF | 成功文字、图标、边界 |
-| `--ml-color-warning-bg` | #F5E9D2 | #3B3020 | 警告提示浅底 |
-| `--ml-color-warning-fg` | #71521F | #E4C58B | 警告文字、图标、边界 |
-| `--ml-color-info-bg` | #E9EDF2 | #24323F | 信息提示浅底 |
-| `--ml-color-info-fg` | #42566B | #B5CADF | 信息文字、图标、边界 |
-| `--ml-color-danger-bg` | #F8E8E3 | #3C2828 | 错误提示浅底 |
-| `--ml-color-danger-fg` | #A13932 | #F2A79D | 错误文字、图标、输入边界 |
-| `--ml-color-danger-action` | #A13932 | #F2A79D | 危险按钮实色 |
-| `--ml-color-danger-hover` | #882F29 | #FFC0B8 | 危险按钮 hover |
-| `--ml-color-danger-pressed` | #70251F | #E69A90 | 危险按钮 active |
-| `--ml-color-on-danger` | #FFFFFF | #171A20 | 危险按钮文字 |
-| `--ml-color-skeleton` | #E7E4DE | #353C48 | 骨架实色块 |
-| `--ml-color-scrim` | rgba(18,21,27,0.56) | rgba(0,0,0,0.64) | 模态背景遮罩；不作文字底色 |
-
-`border` 不能替代 `border-control` 识别输入区域；状态不能只靠色彩区分，必须同时有文字或可辨识图标。普通文字目标 >= 4.5:1；必要控件边界与焦点指示 >= 3:1。旧辅助色 #737782 不再用于正文；新 `text-muted` 在暖白底约 5.35:1，详见[验收证据](design-acceptance.md)。
-
-### 2.3 Mixed Theme 页面分配
-
-| 场景 | 执行基线 |
-| --- | --- |
-| Home | 导航与 Hero 为 Dark；Personal Space、Recent Activity、Footer 为 Light；模块媒体区可独立 Dark |
-| Wardrobe | Light 页面与控件，衣物图片保持原色 |
-| Avatar Studio | Light 控制区；人物预览用中性舞台，禁止色彩滤镜 |
-| Outfit Studio | Dark 人物舞台、Light 控制面板；每区完整使用所属主题 Token |
-| 弹层 | 跟随触发源主题，遮罩不改变弹层内部主题 |
-
-照片舞台另用固定 Token `--ml-color-photo-stage: #E5E5E5`（两主题相同，不随主题染色）；只放照片，不放正文或控件。人物原图、衣物图、生成图不加金色蒙版、滤镜、混合模式或自动调色。Outfit 深色外舞台内可保留中性照片衬底。
-
-## 3. 字体与排版
-
-执行基线选择 **Inter + Noto Sans SC**；需在高保真评审中确认品牌适配，不宣称字体审美已经批准。
-
-| Token | 值 |
-| --- | --- |
-| `--ml-font-sans` | "Inter", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", system-ui, sans-serif |
-| `--ml-font-mono` | ui-monospace, "SFMono-Regular", Consolas, monospace |
-| `--ml-font-weight-regular` | 400 |
-| `--ml-font-weight-medium` | 500 |
-| `--ml-font-weight-semibold` | 600 |
-| `--ml-font-weight-bold` | 700 |
-
-下表为 字号/行高（px），实现时按 16px 基准转为 rem；不修改用户根字号。移动、平板、桌面的区间只由[响应式规范](responsive-guidelines.md)定义。字号与行高分别映射 `--ml-font-size-<角色>`、`--ml-line-height-<角色>`，下面是这两个 Token 家族的唯一数值来源。
-
-| 角色 | 移动 | 平板 | 桌面 | 字重 / 字距 |
+| 级别 | 名称 | 路由 | `data-world` | `--module-tint` |
 | --- | --- | --- | --- | --- |
-| hero | 40/48 | 52/60 | 64/72 | 600 / 英文 -0.03em，中文 0 |
-| page | 32/40 | 36/44 | 40/48 | 600 / 英文 -0.02em，中文 0 |
-| section | 24/32 | 26/34 | 28/36 | 600 / 0 |
-| card | 20/28 | 20/28 | 20/28 | 600 / 0 |
-| body | 16/24 | 16/24 | 16/24 | 400 / 0 |
-| body-sm | 14/22 | 14/22 | 14/22 | 400 / 0 |
-| label | 14/20 | 14/20 | 14/20 | 500 / 0 |
-| caption | 12/18 | 12/18 | 12/18 | 400 / 0 |
+| 外壳 | 入口（VESPER 登录屏） | `#arrival` | `deep-space` | — |
+| 外壳 | 模块总览 | `#space` | `deep-space` | — |
+| 模块 | 我的衣橱 | `#wardrobe`（衣物）、`#wardrobe/avatar`（形象）、`#wardrobe/outfit`（穿搭） | `deep-space` | `#7be8f0`（`--hud-cyan-400`） |
+| 模块 | 我的收纳箱 | `#storage`（房间 → 柜子 → 抽屉为场景内导航） | `cozy` | `#e7843d`（cozy 世界内） |
 
-- 输入正文固定使用 body，不能为窄屏缩小输入文字。按钮使用 label + semibold；大按钮使用 body + semibold。
-- 数字比较使用 `font-variant-numeric: tabular-nums`；正文不启用全局等宽。
-- 单页一个 h1，语义层级不因视觉字号跳级。说明文字最长 65ch；中文正文建议容器不超过 36em。
-- 标签/按钮不得省略关键含义；卡片标题最多两行，截断时详情可读完整名称。字段错误、隐私说明和任务状态不截断。
-- 字体采用 WOFF2、`font-display: swap`；中文按使用字符/字体包能力子集化，避免一次载入多个完整 CJK 字重。使用真实字重，不伪造粗体。首屏加载预算见 Motion 文档。
-- P0 不新增装饰衬线字体；保留将来单独评审品牌标题的可能。
+意图路由（打开后通过 `history.replaceState` 规范化回所属基础 hash，不留在历史记录中）：
 
-## 4. 间距、尺寸与形状
-
-| Token | 值 |
+| 路由 | 作用 |
 | --- | --- |
-| `--ml-space-0` | 0 |
-| `--ml-space-1` | 4px |
-| `--ml-space-2` | 8px |
-| `--ml-space-3` | 12px |
-| `--ml-space-4` | 16px |
-| `--ml-space-5` | 20px |
-| `--ml-space-6` | 24px |
-| `--ml-space-8` | 32px |
-| `--ml-space-10` | 40px |
-| `--ml-space-12` | 48px |
-| `--ml-space-16` | 64px |
-| `--ml-space-20` | 80px |
-| `--ml-space-24` | 96px |
-| `--ml-radius-sm` | 8px；小控件、菜单项 |
-| `--ml-radius-control` | 12px；按钮、输入框 |
-| `--ml-radius-card` | 16px；普通卡片 |
-| `--ml-radius-panel` | 24px；大型视觉面板、弹窗 |
-| `--ml-radius-pill` | 999px；徽章、头像、开关 |
-| `--ml-border-width` | 1px |
-| `--ml-selection-width` | 2px；选中内环，不改变布局 |
-| `--ml-focus-width` | 2px |
-| `--ml-focus-offset` | 2px；与控件间留底色间隙 |
-| `--ml-control-height-sm` | 44px |
-| `--ml-control-height-md` | 48px |
-| `--ml-control-height-lg` | 56px |
-| `--ml-target-min` | 44px；交互目标最小宽高 |
-| `--ml-icon-sm` | 16px |
-| `--ml-icon-md` | 20px |
-| `--ml-icon-lg` | 24px |
-| `--ml-icon-stroke` | 1.75px |
+| `#wardrobe/new` | 打开「加衣物」 |
+| `#wardrobe/item/<id>` | 打开指定衣物详情 |
+| `#storage/new` | 打开「记一件」 |
+| `#storage/locate/<room>/<drawer>/<item>` | 切到房间、打开抽屉并高亮物品（`<item>` 可省略） |
 
-间距优先按“标签-输入 space-2、字段间 space-6、相关操作 space-3、卡片内 space-6”组合；移动卡片内收为 space-4。可点图标须有 target-min 命中区及可读名称。内联文字链接可随正文行盒，不作为密集工具栏的小图标例外。图标沿用一个线性图标集，不混用实心/多色风格；具体图标集见待确认项。
+- 旧链接 `#avatar`、`#outfit` 自动改写为 `#wardrobe/avatar`、`#wardrobe/outfit`。
+- `data-world` 设在屏幕 / 模块根节点；总览中的模块卡片只在卡片媒体区（`.module-window`）预览各自世界，卡片外壳仍属总览的 `deep-space`。
+- 新增模块：在模块注册表加一项，选择已有世界或新增一个世界块（须补齐第 4 节全部 Token 并通过对比度检查），再加一条 `[data-module="<id>"] { --module-tint: … }`。
 
-## 5. 阴影、视觉深度与真实叠层
+所有模块页使用同一外壳：
 
-| Token | Light | Dark |
+```text
+┌ 顶栏 ─ MyLife │ ◇ 模块名（h1）··················· [▦ 模块总览] ┐
+│ 分区栏 / 场景工具条（.hud-seg + .hud-glass）                    │
+│ 工作区：.hud-panel（面板型）或 .hud-stage（全幅场景型）          │
+└───────────────────────────────────────────────────────────────┘
+（≤ 720px：顶栏「模块总览」链接隐藏，改用底部导航，见响应式规范）
+```
+
+「我的衣橱」三个分区共享状态（收藏、搭配草稿），分区之间互相链接：衣物「去搭配」、形象「用于穿搭」、穿搭「更换形象 / 选择衣物」。
+
+## 3. 共享 Token（所有世界相同）
+
+### 3.1 字体与字号
+
+- 字体：`--hud-font: 'Geist Variable', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif`。
+- 字号：display `clamp(52px, 6.3vw, 104px)`、page `clamp(34px, 4.1vw, 68px)`、title `clamp(1.15rem, 1.8vw, 1.8rem)`、heading `1.08rem`、body `.94rem`、label `.86rem`、caption `.76rem`。
+- 字重：heading 650、display 740；display 英文字距 `-.055em`，中文不加负字距。
+- 单页一个 h1；输入文字不小于 body；允许 200% 文字放大，不锁缩放。字体 WOFF2 自托管 + `font-display: swap`。
+
+### 3.2 尺寸与间距
+
+| Token | 值 | 用途 |
 | --- | --- | --- |
-| `--ml-shadow-none` | none | none |
-| `--ml-shadow-card` | 0 2px 8px rgba(23,26,32,0.06) | 0 2px 8px rgba(0,0,0,0.18) |
-| `--ml-shadow-raised` | 0 12px 32px rgba(23,26,32,0.12) | 0 12px 32px rgba(0,0,0,0.32) |
-| `--ml-shadow-overlay` | 0 24px 64px rgba(23,26,32,0.20) | 0 24px 64px rgba(0,0,0,0.48) |
+| `--hud-notch` | 10px | 主操作右下切角 |
+| `--hud-tick` | 44px | 面板顶部识别刻度线长度 |
+| `--hud-target` | 44px | 触控目标最小宽高 |
+| `--hud-control` | 40px | 桌面紧凑控件；36px 仅用于工具条，且外围命中区仍 ≥ 44px |
+| `--hud-gap-1/2/3/4/6` | 4 / 8 / 12 / 16 / 24px | 间距刻度 |
+| `--hud-inset` | `clamp(20px, 4.3vw, 84px)` | 页面左右内边距 |
 
-视觉深度 D0（页面）、D1（卡片）、D2（抬升面板）、D3（Hero 素材）是材质表达，不是 z-index。D3 装饰绝不能压住菜单或弹窗。普通卡片默认 shadow-none + border；仅交互卡片按组件规范使用阴影，禁止每张卡片都重阴影。
+圆角 `--hud-radius` / `--hud-radius-field` 属于世界 Token，见 4.1。
 
-| Token | z-index | 层级 |
-| --- | --- | --- |
-| `--ml-z-base` | 0 | 页面与隔离后的 Hero 根 |
-| `--ml-z-content` | 1 | 页面局部内容 |
-| `--ml-z-sticky` | 20 | 导航、工作台固定操作区 |
-| `--ml-z-dropdown` | 30 | 页面级菜单/Popover |
-| `--ml-z-backdrop` | 40 | 模态遮罩 |
-| `--ml-z-modal` | 50 | Dialog / Sheet |
-| `--ml-z-modal-popover` | 60 | 模态内部的菜单/Popover |
-| `--ml-z-tooltip` | 70 | 当前交互上下文提示 |
-| `--ml-z-toast` | 80 | 轻反馈，不挡当前关键操作 |
+### 3.3 动效与叠层
 
-Hero 使用 `isolation: isolate`，内部层级限 0–3；装饰 `pointer-events: none`、无语义素材 `aria-hidden`。全局弹层不放在带 transform 的页面祖先里；只允许一个主动模态，模态内菜单归该模态的焦点范围。不得用 9999 修叠层。
+- 曲线 `--hud-ease: cubic-bezier(.2,.7,.2,1)`；时长 `--hud-fast: .2s`、`--hud-panel: .35s`。模式与 3D 预算见 [Motion System](motion-system.md)。
+- `data-reduced-motion="true"` 或系统 reduce 时，过渡与渲染循环停止，显示静态画面。
 
-## 6. React / Tailwind / shadcn 接入契约
+叠层顺序（从低到高）：世界背景 / 3D 画布 → 工作区内容 → 顶栏、底部导航、场景工具条 → 菜单、搜索结果浮层 → 遮罩 + 弹窗 → Toast。当前实现直接写 `z-index`（如 Toast 区 `30`）；`--hud-z-*` 叠层 Token **规划中**。不得用 9999 修叠层；场景画布不得压住弹层。
 
-- Tailwind 主题映射引用 CSS 语义变量；不用默认色表替代设计值。断点与尺寸映射分别引用所属规范；库版本与配置语法在 P1 锁定。
-- shadcn 是交互底座，保留其语义和键盘支持；统一包装在 `components/ui`，业务页不复制一份再改单独样式。
-- 若采用 shadcn 变量名，在每个主题区域建立别名，映射如下，禁止维护第二套 HEX：
+### 3.4 焦点环
 
-| shadcn 变量 | MyLife 来源 |
-| --- | --- |
-| `--background / --foreground` | `--ml-color-canvas / --ml-color-text-primary` |
-| `--card / --card-foreground` | `--ml-color-surface / --ml-color-text-primary` |
-| `--popover / --popover-foreground` | `--ml-color-surface-raised / --ml-color-text-primary` |
-| `--primary / --primary-foreground` | `--ml-color-action-bg / --ml-color-action-fg` |
-| `--secondary / --secondary-foreground` | `--ml-color-surface-subtle / --ml-color-text-primary` |
-| `--muted / --muted-foreground` | `--ml-color-surface-subtle / --ml-color-text-muted` |
-| `--accent / --accent-foreground` | `--ml-color-selection-bg / --ml-color-selection-fg` |
-| `--destructive / --destructive-foreground` | `--ml-color-danger-action / --ml-color-on-danger` |
-| `--border / --input / --ring` | `--ml-color-border / --ml-color-border-control / --ml-color-focus` |
+- 当前实现：`.ml-hud :focus-visible` 为 2px `--hud-accent` 实线（`outline-offset: -2px`）；主操作按钮内为 3px `--hud-primary-ring`（`outline-offset: -5px`）。不被 overflow 裁切，不因选中、错误而移除。
+- **规划中**：双色焦点环（`--hud-focus` + 外侧衬圈 `--hud-focus-halo`），用于在照片、3D 画布等复杂背景上进一步保证可见性；落地前不得引用这两个 Token。
 
-主题别名也在 theme scope 上声明，避免父节点解析后继承旧值。hover/active/disabled 直接引用对应 MyLife Token，不以全局 opacity 模拟。组件 props 与目录约定见[前端架构](../architecture/frontend-architecture.md)。
+## 4. 世界层 Token
 
-## 7. 仍需人工确认的设计决策
+`deep-space` 的值来自 `hud.css` 的 `.ml-hud` 默认值，`worlds.css` 中 `[data-world="deep-space"]` 只覆盖背景与半透明表面；`cozy` 在 `worlds.css` 中完整覆盖下表 Token。
 
-以下为可用于高保真制作的建议基线；它们不是新增的用户已批准决策。确认前保持此基线，避免每页自行选方案；如修改，统一更新规范。
+### 4.1 表面、线条、阴影、圆角
 
-| ID | 建议基线 | 人工确认内容 | 影响 |
+| Token | `deep-space` | `cozy` | 用途 |
 | --- | --- | --- | --- |
-| D-01 | Inter + Noto Sans SC；品牌文字 MyLife. | 字体观感、Logo/字标及中英文品牌文案 | 字体文件、首屏排版 |
-| D-02 | 保留原四个点缀色；语义浅深色采用本文数值 | 双主题样张的暖冷、深色层次与金色比例 | 全站视觉；对比度底线不能降低 |
-| D-03 | Hero 用写实产品/建筑式静态素材，分层产生空间感 | 具体主体、素材来源/授权、手机裁切 | 首页主视觉，不涉及实时 3D |
-| D-04 | 首页只突出衣橱；主 CTA 使用“进入衣橱”语义 | 最终文案语言、是否展示不可点击的未来模块预告 | 内容和信息架构，不新增可用模块 |
-| D-05 | Motion 使用本文链接的预算；图标选单一线性集，建议 Lucide | 高保真动效节奏与图标观感 | 组件样张；不以审美理由取消降级 |
-| D-06 | Avatar 中性预览；Outfit 深色舞台 + 浅色控制面板 | 真实人物/衣物样张中的背景比例 | 关键业务页视觉，不承诺新 AI 能力 |
+| `--hud-bg` | `#03070b` | `#f3dfbd` | 背景未就绪时的底色 |
+| `--hud-bar` | 105° `rgb(10 18 24 / .78) → rgb(6 12 17 / .7)` | 180° `#74492b → #5b3820`（深木顶栏，见 4.3） | 顶栏、底部导航 |
+| `--hud-surface` | 130° `rgb(30 45 54 / .78) → rgb(14 24 31 / .84) → rgb(22 34 42 / .8)` + 面板 `blur(8px)` | 160° `#fdf3de → #f4e3c2`（羊皮纸） | 面板 `.hud-panel` |
+| `--hud-surface-flat` | `rgb(14 25 32 / .86)` | `#f7e9cc` | 列表头、工具按钮底 |
+| `--hud-surface-raised` | `#13212b` | `#fcf2dd` | 弹窗 |
+| `--hud-glass` | `rgb(7 14 19 / .78)` | `rgb(252 242 221 / .94)`（无 backdrop blur） | 浮在场景上的面板 `.hud-glass` |
+| `--hud-field` | `#0a141a` | `#fffaf0` | 输入框 |
+| `--hud-hover` / `--hud-selected` | `#152a33` / `#142e37` | `#f0dcb4` / `#f5e6c6` | 悬停 / 选中底 |
+| `--hud-media` | 径向 `#243a46 → #111e26` | 径向 `#fbefd6 → #efd8ae` | 图片容器底 |
+| `--hud-line` | `#31434c` | `#dcc195` | 装饰分隔线 |
+| `--hud-line-strong` | `#4b6471` | `#bf9663` | 面板边框 |
+| `--hud-line-control` | `#5b919e` | `#9a7148` | 可操作控件边框 |
+| `--hud-shadow-panel` | `inset 0 1px #83959e45, 3px 4px #1b2932, 4px 5px #4b647177, 8px 11px 19px #0005` | `0 2px 0 #bf9663, 0 10px 24px rgb(70 40 18 / .22)` | 面板立体感 |
+| `--hud-shadow-float` | `inset 0 1px #83959e2e, 0 10px 28px #0009` | `0 3px 0 rgb(150 105 60 / .45), 0 10px 24px rgb(70 40 18 / .25)` | 浮层、弹窗 |
+| `--hud-scrim` | `rgb(2 6 9 / .72)` | `rgb(52 30 14 / .5)` | 模态遮罩 |
+| `--hud-radius` / `--hud-radius-field` | 2px / 3px | 8px / 6px | 面板、按钮、弹窗 / 输入框圆角；只能通过 Token 改变 |
+| `--hud-scheme` / `color-scheme` | `dark` | `light` | 原生控件配色 |
 
-首页与衣橱关键稿、AI 能力边界、身份/隐私和任务数据模型仍属于 P0 后续评审事项；设计系统完成不能替代这些评审。
+### 4.2 文字与信号
+
+| Token | `deep-space` | `cozy` | 用途 |
+| --- | --- | --- | --- |
+| `--hud-text-strong` | `#eef8fa` | `#2b1b0f` | 页面标题 |
+| `--hud-text` | `#e3f6f7` | `#3f2b1c` | 正文 |
+| `--hud-text-muted` | `#a0b2ba` | `#684e37` | 说明、未选中标签 |
+| `--hud-text-faint` | `#7f939c` | `#7a5d42` | 眉标、快捷键；不放在 hover / selected 底上 |
+| `--hud-accent` / `--hud-accent-soft` | `#7be8f0`（冷青）/ `rgb(123 232 240 / .14)` | `#22665a`（池塘青）/ `rgb(34 102 90 / .14)` | 焦点、选中、链接、可交互提示 |
+| `--hud-energy` | `#ffb05e` | `#a8531d` | 收藏、点火等能量信号（当前只用于衣橱收藏态，属 deep-space；cozy 值为备用） |
+| `--hud-energy-gradient` | 115° `#ffc982 → #f6a858` | 115° `#f7b56c → #e7843d` | 主操作按钮底 |
+| `--hud-energy-fg` | `#261706` | `#2b1606` | 主操作文字 |
+| `--hud-primary-ring` | `#18363a` | `#fff3d6` | 主操作按钮焦点环 |
+| `--hud-danger` / `--hud-danger-soft` | `#ff9f90` / `#3a2422` | `#a8402b` / `#f6d6c9` | 危险（须配文字或图标） |
+| `--hud-success` | `#9fe0b0` | `#2f6b39` | 成功（须配文字或图标） |
+| `--hud-focus` / `--hud-focus-halo` | 规划中 | 规划中 | 双色焦点环，见 3.4 |
+| `--hud-energy-edge` | 规划中 | 规划中 | cozy 主操作边线（用于提升按钮轮廓对比度） |
+
+### 4.3 cozy 木质顶栏与底部导航
+
+cozy 的顶栏 `.hud-header` 与移动端底部导航 `.hud-tabbar` 同为深木色，在 `:is(.hud-header, .hud-tabbar)` 作用域内反白覆盖：`--hud-text #fbefd6`、`--hud-text-strong #fff7e6`、`--hud-text-muted #f0d8b4`、`--hud-line #8d603c`、`--hud-line-strong #a87a52`、`--hud-hover #7d5232`、`--hud-accent #ffd27a`、`--hud-accent-soft #462a16`（深木凹槽，用于底部导航当前项）；顶栏阴影 `0 3px 0 #3e2513, 0 6px 14px rgb(40 20 8 / .35)`，底部导航阴影 `0 -2px 0 #3e2513, 0 -6px 14px rgb(40 20 8 / .28)`。面板刻度线 `::before` 保持 2px 圆角。
+
+### 4.4 背景 Token
+
+| Token | `deep-space` | `cozy` |
+| --- | --- | --- |
+| `--world-sky` | 径向 `#0b1a24 → #04080d → #010204`（底部发光的深空） | 180° `#ffdca6 → #f9b984 → #e48d72 → #9b6a86`（黄昏） |
+| `--world-nebula` | 青、琥珀、蓝三团低透明度星云径向渐变，60s 缓慢漂移 | 右上暖色太阳光晕 + 两条浅色云带 |
+
+- 背景由 `WorldBackdrop`（`--world-sky` + `--world-nebula` + canvas 星场 / 浮尘）绘制；模块工作区中星云漂移停止，减少动态效果时全部静止。
+- 场景内容（VESPER 核心为内联 SVG；收纳箱为 three.js 像素小屋）属于第 7 节「内容画面」，不设 Token。
+- 正文不得直接放在 `--world-sky` 或 3D 画布上；必须放在 `.hud-panel` / `.hud-glass` 等高不透明衬底内。
+
+### 4.5 对比度证据
+
+按上表实际色值计算（WCAG 2.x 相对亮度；半透明表面按叠加在 `--hud-bg` / 天空上的结果计算）。
+
+| 检查对象 | `deep-space` 最不利 | `cozy` 最不利 | 门槛 | 结论 |
+| --- | --- | --- | --- | --- |
+| text / 全部表面 | 12.73（selected） | 9.91（hover） | 4.5 | 通过 |
+| text-muted / 全部表面 | 6.49（selected） | 5.71（hover） | 4.5 | 通过 |
+| text-faint / 非 hover、selected 表面 | 4.89（surface 首停点） | 4.64（bg） | 4.5 | 通过；在 selected 上 deep-space 4.44、在 hover 上 cozy 4.49，**不得放在 hover / selected 底上** |
+| accent / 全部表面 | 9.92（selected） | 5.01（hover） | 4.5 | 通过 |
+| danger / 全部表面 | 7.19（selected） | 4.54（hover） | 4.5 | 通过 |
+| success / 全部表面 | 9.33（selected） | 4.75（hover） | 4.5 | 通过 |
+| energy-fg / energy 渐变 | 8.83（`#f6a858`） | 6.36（`#e7843d`） | 4.5 | 通过 |
+| energy（图标）/ 表面 | 8.29（surface 首停点）—— 收藏态实际使用处 | 3.98（hover）；作为文字时 bg 4.11、surface 末端 4.24、selected 4.34、flat 4.46 < 4.5 | 3（非文字）/ 4.5（文字） | 通过（作为图标）；cozy energy **不得作为正文文字** |
+| line-control / 全部表面 | 4.06（selected） | 3.23（hover） | 3 | 通过 |
+| cozy 顶栏文字 / 深木 | — | muted 5.56、accent 5.40 | 4.5 | 通过 |
+| 底部导航 `.hud-tabbar` 文字 / `--hud-bar` | muted 8.74；当前项 accent / accent-soft 9.90 | muted 5.56（`#74492b`）；当前项 accent / `#462a16` 9.20 | 4.5 | 通过 |
+
+「全部表面」= bg、surface 渐变各停点、surface-flat、surface-raised、glass、field、hover、selected（及 cozy 顶栏与底部导航单独计算）。修改任一色值必须重算并更新本表与[设计验收](design-acceptance.md)。
+
+## 5. 共享组件类
+
+| 类 | 说明 | 使用处 |
+| --- | --- | --- |
+| `.hud-panel` | 渐变面板 + 立体阴影 + 识别刻度线 | 模块卡片、衣橱工作面板、收纳箱检查器 |
+| `.hud-glass` | 半透明浮层 | 场景工具条、操作坞、搜索结果 |
+| `.hud-stage` | 网格底 + 模块色聚光，取景内容画面 | 模块卡片视窗、收纳箱 3D 舞台 |
+| `.hud-btn` + `--primary` / `--secondary` / `--ghost` / `--danger` / `--icon` / `--sm` | 统一按钮 | 全部 |
+| `.hud-seg` | 分段控件，选中为 accent 下划线（`aria-pressed` 或 `aria-current="page"`） | 衣橱分区、筛选、收纳箱建造/找物 |
+| `.hud-form` | 表单网格；内部 input / select / textarea 自动套用字段样式 | 物品、衣物、房间设置、入口卡 |
+| `.hud-row` | 列表行 | 抽屉物品、搜索结果、全屋总览、最近活动 |
+| `.hud-chip`（`--signal`） | 小标签 | 状态、示例、定位 |
+| `.hud-eyebrow` / `.hud-kbd` | 眉标 / 快捷键 | 路径、快捷键提示 |
+| `.hud-tabbar` | 移动端底部导航（≤ 720px） | 外壳 |
+| `.dialog` | 统一弹窗，继承触发源的 `data-world` | 所有模块弹窗 |
+
+组件状态与尺寸细则见[组件规范](component-spec.md)。统一的加载 / 空 / 错误 / Toast 组件见 `system/feedback.tsx`。
+
+## 6. 图标
+
+统一 24px 网格、1.75 线宽、圆头线性 SVG（`<Icon name=… />`），两个世界共用同一套图标，颜色继承 `currentColor`。收纳箱工具：木地板 `floor`、青石 `stone`、花墙板 `wall`、木格窗 `window`、盆栽 `plant`、提灯 `lantern`、斗柜 `cabinet`、拆除 `erase`。
+
+## 7. 内容画面
+
+以下属于内容，不受外壳配色约束，但必须放在 `.hud-stage` 或媒体容器里取景：
+
+- 衣物、人物摄影与形象参考照；
+- 模块全息图、VESPER 能量核心（内联 SVG `ArcReactor`）、品牌标识（`system/CoreMark.tsx`）；
+- 收纳箱 3D 像素房间、家具贴图、模块卡片缩略图。
+
+外壳不得为配合内容改色；内容不得把 UI 控件画进画面；照片不加滤镜或混合模式。
+
+## 8. 实现契约
+
+- 根节点 `.ml-hud` 定义共享 Token 与 `deep-space` 默认值；屏幕 / 模块根节点设置 `data-world`；`[data-world]` 块只覆盖第 4 节 Token。
+- Portal（弹窗、菜单、Toast）必须把触发源的 `data-world` 带到弹层根节点，不从 `body` 猜测。
+- 不以全局 opacity 模拟 hover / pressed；禁用态可降不透明度，但原因说明文字保持正常对比度。
+- 运行时 Token 只在 `hud.css` / `worlds.css` 定义；若引入组件库，只做别名，不维护第二套色值。
+
+## 9. 待确认 / 待处理事项
+
+| ID | 现状 | 需确认 / 处理 |
+| --- | --- | --- |
+| V2-01 | cozy 面板为浅色羊皮纸 + 深棕文字，顶栏为深木 | 是否保持（更有「星露谷」感）或改为深胡桃木面板 |
+| V2-02 | VESPER 能量核心为内联 SVG + canvas 星场 | 核心造型、配色与「VESPER」字标细节 |
+| V2-03 | 品牌字标沿用 Geist | 是否为 MyLife / VESPER 单独设计字标 |
+| V2-04 | 我的衣橱三个分区共用 deep-space | 形象 / 穿搭分区的人物舞台是否需要中性浅色取景底 |
+| V2-05 | **已解决（2026-12）**：cozy accent 调为 `#22665a`、success `#2f6b39`、energy `#a8531d`，重算后全部通过（见 4.5） | 使用约束保留：text-faint 不放在 hover / selected 底上；cozy energy 只作图标，不作正文文字 |
+| V2-07 | **已解决（2026-12）**：cozy 顶栏反白规则已扩展到 `:is(.hud-header, .hud-tabbar)`，并设 `--hud-accent-soft: #462a16`（深木凹槽），重算后未选中 5.56、当前项 9.20，均通过（见 4.5） | 已关闭，后续调木纹色值时须同步重算 |
+| V2-06 | 双色焦点环、`--hud-energy-edge`、`--hud-z-*` 为规划中 Token | 是否落地；落地前文档与 CSS 均不引用 |

@@ -1,10 +1,13 @@
+> [!WARNING]
+> **已归档，已被取代（2026-12）。** 本文是 首页 UI 方案 v1 的原文存档，仅供追溯，不再作为实施依据。现行规范见 [入口与模块总览规范](../entry-overview-spec.md)；归档时仅修正了相对链接路径，正文未改动。
+
 # 首页 UI 方案
 
 状态：P0 高保真实施规格；尚未交付或验收实际页面稿。方向延续深色 Hero + 暖白内容、现代写实材质与空间层次，不改为数据密集 Dashboard 或游戏场景。
 
 ## 1. 目标与规范引用
 
-首页建立 MyLife 品牌印象，让用户直接进入衣橱，并查看自己最近的活动。布局数值只引用[响应式规范](responsive-guidelines.md)，组件样式引用[组件规范](component-spec.md)，色彩引用 [Design System](design-system.md)，动效引用 [Motion System](motion-system.md)。不在本页另设颜色/圆角/曲线。
+首页建立 MyLife 品牌印象，让用户直接进入衣橱，并查看自己最近的活动。布局数值只引用[响应式规范](../responsive-guidelines.md)，组件样式引用[组件规范](../component-spec.md)，色彩引用 [Design System](design-system-v1.1.md)，动效引用 [Motion System](../motion-system.md)。不在本页另设颜色/圆角/曲线。
 
 ## 2. 页面结构与主题
 
@@ -58,6 +61,6 @@
 4. 补第 4 节所有状态，以及 hover、focus、菜单打开、长文本、图片失败。截图需能看见真实字段和操作文案，不用一排灰块代替错误状态稿。
 5. 制作可点击原型：主 CTA → 登录/衣橱目标、模块入口、菜单开关、活动重试；返回路径、焦点和 reduced motion 都有注释。业务目标可用明确标识的原型占位，不实现真实业务。
 6. 提交交接包：画板、组件/Token 映射、素材清单与授权、桌面/移动裁切、动效模式和降级、状态矩阵、D-01 至 D-06 决策结果。
-7. 按[设计验收](design-acceptance.md)评审后进入 P1。首页完成不代表衣橱关键流程稿、安全边界与 AI 能力评审完成。
+7. 按[设计验收](../design-acceptance.md)评审后进入 P1。首页完成不代表衣橱关键流程稿、安全边界与 AI 能力评审完成。
 
 不得为表现“3D Editorial”默认引入实时 3D、Three.js、自动播放大视频、Low-poly、卡通、浮岛或自由漫游。

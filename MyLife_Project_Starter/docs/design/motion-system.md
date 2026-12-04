@@ -1,106 +1,114 @@
-# Motion System
+# Motion System v2
 
-状态：P0 动效执行基线；具体审美节奏仍需高保真原型确认。保留 Rich Motion：首页有层次与空间感，业务页的动画服务状态与操作。本文独占动画 Token、行为与预算，[组件规范](component-spec.md)不再另定动画时长。
+状态：现行执行基线（具体节奏以实现评审为准）。本文独占动画 Token、模式、3D 场景预算与降级规则；[组件规范](component-spec.md)不另定时长。动效服务于状态与方向：入口与世界场景可以有表现力，任务界面保持克制。
 
 ## 1. Token
 
-| Token | 值 | 用途 |
+| Token | 值 | 用途 | 实现 |
+| --- | --- | --- | --- |
+| `--hud-fast` | 200ms | 颜色、边框、按下、小控件状态 | 已有（`hud.css`） |
+| `--hud-panel` | 350ms | 面板、Sheet、弹窗进入；屏幕切换 | 已有 |
+| `--hud-ease` | `cubic-bezier(.2,.7,.2,1)` | 默认曲线（进入、状态） | 已有 |
+| `--hud-instant` | 0ms | 减少动态效果时的位置 / 尺寸变化 | 规划中 |
+| `--hud-reveal` | 600ms | 区块进入、搜索定位高亮 | 规划中 |
+| `--hud-ignite` | ≤ 1200ms | 入口点火总时长（含延迟） | 规划中 |
+| `--hud-stagger` | 60ms | 相邻元素依次进入，最多 5 组，最大延迟 240ms | 规划中 |
+| `--hud-ease-exit` | `cubic-bezier(.4,0,1,1)` | 退出 | 规划中 |
+| `--hud-distance-enter` | 16px | 进入位移 | 规划中 |
+| `--hud-press-scale` | 0.98 | 按钮按下 | 规划中 |
+| `--hud-tilt-max` | 3deg | 模块卡媒体倾斜上限 | 规划中 |
+
+「规划中」的值是设计目标，实现时作为 Token 加入 `hud.css` 后再引用；在此之前组件中的对应数值须与本表一致。
+
+时间以 ms 记录；JS 动画库统一从同一配置换算为秒与曲线数组，不维护「差不多」的第二套值。默认 tween，不默认弹簧与过冲。
+
+## 2. 命名模式
+
+| 模式 | 场景 / 触发 | 动画 | 重播 |
+| --- | --- | --- | --- |
+| `motion.state` | hover、选中、错误 | fast，只变颜色 / 边框 | 状态变化即响应 |
+| `motion.press` | 按钮按下 | fast，scale 到 press-scale，松开回 1 | 每次激活 |
+| `motion.card` | 总览模块卡 hover / focus | panel；媒体层取景框展开、轻微抬升，最多 tilt-max；键盘只抬升不倾斜 | 可重复 |
+| `motion.panel` | Dialog / Sheet 打开 | panel + ease；Sheet 从自身边缘进入；退出 fast + exit | 每次打开 |
+| `motion.screen` | 入口 → 总览 → 模块切换 | panel，淡变 + distance-enter 位移；不做全屏滑动 | 每次切屏 |
+| `motion.ignite` | 入口点「进入」 | VESPER 核心提亮、外环展开、导线点亮，再进入 `motion.screen`；总长 ≤ ignite | 每次进入 |
+| `motion.reveal` | 区块进入视口 | reveal，opacity 0→1 + distance-enter | 每次访问一次 |
+| `motion.locate` | 搜索结果定位到收纳物品 / 衣物 | 相机或滚动移到目标，抽屉打开，目标高亮 reveal 后保持静态标记 | 每次定位 |
+| `motion.image` | 图片就绪 | fast 交叉淡变，容器尺寸固定 | 新图一次 |
+| `motion.progress` | 有真实进度（如图片压缩批量） | fast + linear，scaleX | 只响应真实值 |
+
+- 主要入口（登录卡、「进入」、搜索框、模块卡）首帧可读可点，不等动画或 3D 完成；动画无法初始化时内容仍可见，不能默认 `opacity: 0`。
+- stagger 只用于 ≤ 5 组；列表项（衣物卡、物品行）不逐个延迟。
+- 倾斜只作用于卡片媒体层，命中框与文字固定；pointerleave / blur 立即回正。
+
+## 3. 中断与生命周期
+
+- 最新意图优先：快速切换时从当前值过渡到新目标，不排队播放旧动画。
+- 路由、焦点、数据保存立即生效，不等动画结束；不把焦点留在即将卸载的节点上。
+- 动画、监听、observer、three.js 渲染循环在卸载时清理；标签页隐藏或画布离屏时暂停。StrictMode 重挂载不产生两份循环。
+- 滚动保持原生，不劫持滚轮 / 触摸；指针采样合并进 `requestAnimationFrame`，不在每个 pointermove 写 React state。
+
+## 4. 世界背景与 3D 场景
+
+### 4.1 世界背景（`WorldBackdrop`）
+
+入口、总览与各模块共用 `system/WorldBackdrop.tsx`：`--world-sky` / `--world-nebula` CSS 渐变 + 一张 2D canvas（深空星场 / 暖色浮尘），不依赖 three.js。VESPER 核心为内联 SVG（`entry/VesperEntry.tsx` 的 `ArcReactor`），无位图。
+
+| `activity` | 使用屏幕 | 渲染 |
 | --- | --- | --- |
-| `--ml-motion-duration-instant` | 0ms | reduced motion 的位置/尺寸变化 |
-| `--ml-motion-duration-fast` | 120ms | 按下、退出、减弱模式淡变 |
-| `--ml-motion-duration-micro` | 180ms | 颜色/小控件状态 |
-| `--ml-motion-duration-hover` | 240ms | 卡片、图片交叉淡变 |
-| `--ml-motion-duration-panel` | 360ms | 面板/Sheet 进入 |
-| `--ml-motion-duration-reveal` | 600ms | 内容进入 |
-| `--ml-motion-duration-hero` | 900ms | Hero 总演出上限，含 delay/stagger |
-| `--ml-motion-stagger` | 60ms | 相邻元素依次进入 |
-| `--ml-motion-delay-max` | 240ms | 一组中最大延迟 |
-| `--ml-motion-ease-standard` | cubic-bezier(0.2,0,0,1) | 状态变更、hover |
-| `--ml-motion-ease-enter` | cubic-bezier(0.16,1,0.3,1) | 进入与抬升 |
-| `--ml-motion-ease-exit` | cubic-bezier(0.4,0,1,1) | 退出 |
-| `--ml-motion-ease-linear` | linear | 真实进度、必要状态循环 |
-| `--ml-motion-distance-micro` | 2px | 业务卡微反馈 |
-| `--ml-motion-distance-card` | 4px | 首页卡片抬升 |
-| `--ml-motion-distance-enter` | 16px | 区块进入位移 |
-| `--ml-motion-distance-hero` | 24px | Hero 装饰进入最大位移 |
-| `--ml-motion-parallax-max` | 12px | 视差单向最大位移 |
-| `--ml-motion-tilt-max` | 3deg | 首页媒体轻倾斜上限 |
-| `--ml-motion-press-scale` | 0.98 | 按钮按下最小缩放 |
-| `--ml-motion-perspective` | 1200px | 首页装饰媒体透视 |
+| `live` | 入口 `#arrival` | 全帧率（rAF） |
+| `calm` | 模块总览 `#space` | 约 20fps |
+| `still` | 模块工作区（衣橱、收纳箱） | 只绘制一帧；星云 CSS 漂移同时停止 |
 
-时间以 ms 记录；Motion 数字 duration 使用秒时由共享配置统一除以 1000。曲线在 JS 中映射为同一四元数组；不维护另一套“看起来差不多”的数值。P0 默认使用 tween，不默认叠加弹簧与过冲。
+减少动态效果（系统或站内）或标签页隐藏时停止渲染循环，只保留静态一帧。
 
-## 2. 命名模式与触发
+### 4.2 3D 场景（我的收纳箱）
 
-| 模式 | 场景 / 触发 | 动画与退出 | 重播规则 |
-| --- | --- | --- | --- |
-| motion.state | hover、checked、invalid 等 | micro + standard，只变允许的色彩/边界 | 状态变化即响应 |
-| motion.press | Button pointerdown / 键盘按下 | fast + standard，scale 到 press-scale；松开/取消回到 1 | 每次明确激活 |
-| motion.card | 首页可交互模块卡 hover/focus | hover + enter，内部媒体 y=-distance-card；离开回 0；最多 tilt-max | hover 可重复，键盘只抬升不倾斜 |
-| motion.business-card | 衣物/形象选择 | micro + standard，仅选择环/图标淡变；若抬升不得超过 distance-micro | 随选择状态，不随轮询 |
-| motion.panel | Dialog / Sheet 打开 | panel + enter；Dialog y=distance-enter 到 0；Sheet 从自身边缘进入；退出 micro + exit | 每次用户打开 |
-| motion.reveal | 区块进入视口 | reveal + enter；y=distance-enter 到 0，opacity 0 到 1 | IntersectionObserver 可见比例 0.2 后，每路由访问一次 |
-| motion.hero | 首页首次进入 | 装饰位移 <= distance-hero；子动画用 reveal，延迟不超 delay-max，整体不超 duration-hero | 同一标签页会话一次；返回首页不重演 |
-| motion.route | 普通页面导航 | hover + standard，内容淡变；不做全屏滑动 | 路由改变一次；浏览器返回恢复位置 |
-| motion.image | 预览图/生成结果就绪 | hover + standard，交叉淡变；容器尺寸固定 | 新结果一次，旧结果重开不重播 |
-| motion.progress | 有可验证的新进度 | micro + linear；填充用 scaleX、左侧原点 | 只响应真实值，不自行递增 |
-
-- Hero 标题、主 CTA 从首帧可读可点，最多作微小位移；不得等图片/动画结束才显示入口。无法初始化动画时内容仍可见，不能默认 CSS 全部 opacity:0。
-- stagger 只用于最多 5 个装饰/内容组；延迟按 min(index × stagger, delay-max)，更多列表项直接显示。不得对每张衣物卡依次延迟。
-- 卡片倾斜仅作用内部媒体层，命中框/标题/操作固定；pointerleave、blur、pointercancel 立刻开始回正。
-- reveal 大区块若高度超过视口，观察其标题或前导锚点，避免永远达不到 0.2；快速滚动或回到历史位置时已可见内容直接显示。
-- 默认不做共享元素转场；后续确有上下文收益时单独评审，不为 Rich Motion 而添加。
-- Toast/Tooltip 的停留、延迟属于交互等待时间，见组件规范，不等于动画时长。
-
-## 3. 中断、滚动与生命周期
-
-- 最新意图优先：快速开关/再次点击时从当前值过渡到新目标，不排队播放旧动画；退出中的组件不接受新的后台点击。
-- UI、路由、焦点与请求状态立即更新，不通过等待 animation complete 决定操作是否生效。退出动画只负责短暂视觉收尾；不能把焦点留在即将卸载节点上。
-- 动画、scroll/pointer 监听和 observer 在卸载时清理；窗口隐藏或目标离屏暂停持续工作。StrictMode 重挂载不产生两份 timeline/监听。
-- 视差仅在 >= lg、fine pointer、支持 hover 且无 reduced motion 的首页 Hero 开启；范围固定 ±parallax-max，最多一个视差区域、三个装饰层，不对正文和业务控件做视差。
-- 滚动保持原生，不劫持滚轮/触摸，不用长距离 pin 强迫观看。位置采样合并进 requestAnimationFrame，避免每个 pointermove 写 React state。
-- 页面路由变化尊重浏览器返回位置；锚点平滑滚动仅在无 reduced motion 且为用户主动跳转时使用。
-
-## 4. Reduced motion、触屏与低性能降级
-
-应用可访问性设置提供“跟随系统 / 减少动态效果”；减少模式 = 系统 reduce 或站内减少开关，站内不能强行覆盖系统减少。P1 在已有设置/菜单入口中承载，不为此扩展独立业务模块。
-
-| 效果 | 常规桌面 | 触屏或移动/平板 | reduce / 动画资源不可用 |
-| --- | --- | --- | --- |
-| Hero/内容进入 | 按模式 | 位移最多 distance-enter，无倾斜 | 最终位置直接显示；必要淡变 <= fast，无延迟 |
-| 视差/倾斜 | 满足第 3 节才开启 | 关闭 | 关闭 |
-| 卡片 hover | 内部媒体抬升 | 无 hover，点击直接操作 | 无位移/缩放，保留边界反馈 |
-| Dialog/Sheet | 按模式 | 同交互，位移不遮住控件 | 无平移；直接呈现或 fast 淡入淡出 |
-| 图片/路由 | 淡变 | 淡变 | fast 淡变或直接切换 |
-| Spinner / Skeleton | 有限状态动画 | 同左 | 静态标记 + 可读状态，不旋转、不闪烁 |
-
-- 背景视频、自动轮播、粒子和持续漂浮不作为 P0 默认能力。若需未来扩展，单独确认暂停机制和素材预算。
-- Spinner 常规旋转周期 1000ms（linear），只在实际等待时存在；超过 5s 后改为静态“处理中”标记。Skeleton 不使用大面积 shimmer；可做 1500ms 的 opacity 0.7–1 往返 pulse，最多 3 轮后静止。后台任务仍可继续，不能靠循环动画解释长任务。
-- 动画降级不隐藏任务进度、错误或交互反馈；不制造快速明暗闪烁。
-- 首次性能测量不达预算时，按倾斜 → 视差 → 装饰进入的顺序降级，保留状态反馈；无需另加猜测设备档位的检测框架。
-
-## 5. 引擎与性能约束
-
-- React 默认 **Motion**；简单颜色/焦点状态可以 CSS。GSAP 仅在已验证需要复杂时间轴时按页懒加载。不能让 CSS transition、Motion、GSAP 同时写同一元素的同一属性；必要时分离静态外壳与动画内层。
-- 动画主路径只用 transform / opacity。阴影预置在伪元素上通过 opacity 显隐，不逐帧插值大范围 box-shadow、blur、filter 或 backdrop-filter。
-- 不动画 top/left/width/height/margin 等布局属性；内容展开用已知容器与 transform/opacity，无法无损实现时直接重排。业务表格/长列表禁止全量 layout animation。
-- will-change 只在动画期间给当前参与元素，结束释放；避免把整页永久提升到独立合成层。首页同屏主动装饰动画最多 3 层，业务页最多 1 个强调反馈，必要任务状态图标不计装饰层。
-
-以下是 P1 起的项目预算，**不是本次文档已实测结果**：
-
-| 项目 | 初始验收预算 |
+| 项目 | 规则 |
 | --- | --- |
-| 初始 JS | <= 250 KiB gzip，不含后续用户主动打开的懒加载 chunk；共享依赖计入首屏 |
-| 初始 CSS | <= 50 KiB gzip |
-| 首屏所需字体 | <= 200 KiB 实际传输；含中英文首屏子集 |
-| 首屏图片总量 | 移动 <= 500 KiB；桌面 <= 800 KiB；不含下屏懒加载图 |
-| 首页 LCP / CLS | 实验室目标 <= 2.5s / <= 0.1；图片先占位 |
-| 关键输入反馈 | <= 200ms 可见反馈；不把 AI 等待算作交互处理时间 |
-| 动画帧 | 60Hz 设备目标 60fps；连续 10s trace 中帧时长 p95 <= 20ms |
-| 主线程 | 动画不得产生 > 50ms 的自身长任务 |
+| 加载 | three.js 由 `vite.config.ts` 的 `build.rollupOptions.output.manualChunks` 拆为独立 `three` chunk，只随收纳箱模块按需下载；外壳与工具条先渲染，场景就绪后淡入 |
+| 首帧 | 场景未就绪时显示同尺寸的静态占位（世界背景 + 加载说明），不跳版 |
+| 渲染 | 静止场景按需渲染（交互、动画时才出帧）；DPR 上限桌面 2、移动 1.5 |
+| 降级顺序 | 粒子 → 后期效果 → 实时阴影 → 渲染分辨率 → 静态画面 |
+| 减少动态效果 | 不运行持续动画（粒子、相机漂移）；收纳箱仍可交互，但相机切换与抽屉开合直接到位 |
+| 失败 | WebGL 不可用 / 上下文丢失 / chunk 加载失败：显示静态画面 + 说明，全部操作走 DOM 列表入口 |
+| 交互 | 场景内可点对象都有 DOM 等价入口；拖拽 / 旋转同时提供按钮（如「转柜子」） |
 
-记录设备、浏览器、网络、CPU 限速和 trace；弱网下优先文本/控件、静态低成本素材。若预算超出，提交具体证据与整改/例外评审，不能口头说“很流畅”就通过。
+## 5. 减少动态效果、触屏与降级
 
-## 6. 实现与验收依据
+减少模式 = 系统 `prefers-reduced-motion: reduce` 或站内「浏览设置 → 减少动态效果」（站内不能覆盖系统的减少设置）。
 
-Motion 的全局 reducedMotion 与局部偏好检测需要同时覆盖自定义视差和 CSS 动画；不能以库开关代替整页测试。参见 [Motion 官方可访问性指南](https://motion.dev/docs/react-accessibility)。完整截图与 trace 的验收方法见[设计验收](design-acceptance.md)。
+| 效果 | 桌面常规 | 触屏 / 移动 | 减少动态效果 / 资源不可用 |
+| --- | --- | --- | --- |
+| 点火、屏幕切换 | 按模式 | 按模式，位移 ≤ distance-enter | 直接切换或 ≤ fast 淡变 |
+| 卡片倾斜 / 视差 | 精确指针 + hover 才开启 | 关闭 | 关闭 |
+| 世界背景 / 3D 场景 | 按 4.1 `activity` / 实时 | 同左（3D 按降级顺序） | 静态一帧 |
+| 弹窗 / Sheet | 按模式 | 按模式 | 无位移，直接呈现 |
+| Spinner / Skeleton | 有限动画，> 5s 改静态「处理中」 | 同左 | 静态标记 + 文字 |
+
+- 不制造快速明暗闪烁（每秒 > 3 次）。持续动画（粒子、核心脉动）必须可通过减少动态效果关闭。
+- 降级不隐藏任务进度、错误或交互反馈。
+
+## 6. 引擎与性能预算
+
+- 主路由（`/design-preview/core`）动效用 **CSS** + canvas，不加载 `motion`；`motion` 只用于懒加载的归档 A/B 探索稿 `App`。**three.js** 只负责收纳箱场景。GSAP 仅在复杂时间轴确有需要时按页懒加载。同一元素同一属性只能由一个引擎控制。
+- DOM 动画只用 transform / opacity；不逐帧插值大范围 blur、box-shadow、backdrop-filter；不动画 top / left / width / height。
+- will-change 只在动画期间设置。
+
+以下为 P1 验收预算（执行基线，**尚未实测**）：
+
+| 项目 | 预算 |
+| --- | --- |
+| 初始 JS（不含懒加载 chunk） | ≤ 250 KiB gzip；不含 `motion`、three.js 与模块代码 |
+| 模块 chunk | 我的衣橱、我的收纳箱各自 `React.lazy` 独立分包，进入模块时加载 |
+| `three` chunk | `manualChunks` 独立分包，≤ 250 KiB gzip；只随收纳箱加载，版本不变可长期缓存 |
+| 世界背景帧率 | 入口 live 全帧率；总览 calm ≈ 20fps；模块工作区 still 单帧 |
+| 初始 CSS | ≤ 50 KiB gzip |
+| 首屏字体 | ≤ 200 KiB 实际传输 |
+| 单个场景纹理与模型 | ≤ 1.5 MiB；移动端使用低分辨率版本 |
+| 入口 LCP / CLS | ≤ 2.5s / ≤ 0.1（LCP 元素为品牌字标或 SVG 核心，不是画布） |
+| 关键输入反馈 | ≤ 200ms |
+| 帧率 | 桌面 60fps；中端手机场景 ≥ 30fps，10s trace 帧时长 p95 ≤ 33ms，DOM 动画 p95 ≤ 20ms |
+| 主线程 | 动画与场景不产生 > 50ms 的自身长任务；图片压缩放入 Worker 或分片 |
+
+超预算时提交 trace 与整改方案；不以「看起来流畅」替代测量。测量方法见[设计验收](design-acceptance.md)。可访问性参考：[Motion 官方可访问性指南](https://motion.dev/docs/react-accessibility)。

@@ -1,71 +1,91 @@
-# 前端架构与设计系统接入
+# 前端架构
 
-状态：P0 接入规划；本次不初始化项目、不安装依赖、不实现业务。产品仍为响应式平面 Web，技术栈保留 React + TypeScript + Vite。
+状态：**现行（P1 本机前端版）**。实现位于 `apps/design-preview/`：React 19 + Vite 7 + TypeScript，纯前端、local-first，无后端请求。文件名以仓库实际为准，本文描述职责与边界。
 
-## 1. 目录建议（P1 创建时采用）
+## 1. 技术栈
+
+| 类别 | 选择 | 说明 |
+| --- | --- | --- |
+| 框架 | React 19、TypeScript 5.9、Vite 7 | `npm run typecheck` / `build` 为准入门槛 |
+| 3D | three.js（版本锁定） | 由 `vite.config.ts` 的 `build.rollupOptions.output.manualChunks` 拆成独立 `three` chunk，**只随收纳箱加载**。VESPER 核心是纯内联 SVG（`entry/VesperEntry.tsx` 的 `ArcReactor`），背景是 2D canvas（`WorldBackdrop`），均无位图、不依赖 three.js。若入口将来改为 three.js 场景，须同样懒加载、不进入首包 |
+| 动效 | CSS 过渡 + canvas | 主路由不加载 `motion`；`motion` 只被懒加载的归档 A/B 探索稿 `App` 使用。模式与预算见 [Motion System](../design/motion-system.md) |
+| 字体 | `@fontsource-variable/geist`、`inter` | WOFF2 自托管 |
+| 存储 | IndexedDB（业务数据）、localStorage（本机资料） | 见第 5 节 |
+| 测试 | `playwright-core` 浏览器回归脚本（`tests/*.mjs`） | `npm test`、`test:core`、`test:storage` |
+
+不引入 Tailwind、shadcn、TanStack Query、Zustand；当前没有服务端数据，状态留在模块 hook 内。后端阶段再按需评估。
+
+## 2. 目录与职责
 
 ```text
-src/
-  app/                 # 入口、路由、Provider、可访问性偏好
-  pages/               # 页面组合，不持有第二套组件样式
-  components/
-    ui/                # Button、Field、Dialog 等统一封装
-    shared/            # ThemeScope、媒体占位、跨模块反馈
-  modules/
-    home/
-    wardrobe/
-      clothing/
-      avatar/
-      outfit/
-  services/            # 自有 API client
-  stores/              # 必要客户端共享状态
-  hooks/
-  motion/              # 模式、曲线、偏好与生命周期封装
-  styles/
-    tokens.css         # 运行时颜色、公共尺寸、主题语义单一来源
-    typography.css     # 按规范生成的角色排版
-    globals.css
-  assets/
+apps/design-preview/src/
+  main.tsx              # 启动；懒加载控制台外壳 CorePreview 与归档 A/B 探索稿 App（使用 motion）
+  CorePreview.tsx       # 外壳：入口 → 总览 → 模块路由（hash）、底部导航
+  entry/                # VESPER 入口（ArcReactor 内联 SVG 核心）与本机资料（mylife.profile）
+  overview/             # 模块总览：全局搜索、快捷操作、最近活动、模块卡片
+  wardrobe/             # 我的衣橱：WardrobeModule（衣物/形象/穿搭）、useWardrobe、wardrobeDb
+  storage/              # 我的收纳箱：StorageWorkspace、RoomView、roomScene（three.js）、inventory、storageDatabase
+  system/
+    hud.css             # 共享 Token 与组件类（.ml-hud、.hud-panel、.dialog 等）
+    worlds.css          # [data-world="deep-space" | "cozy"] 世界 Token 覆盖（含 --hud-radius）
+    feedback.tsx        # 统一状态：EmptyState、ErrorState、Skeleton、useToast
+    WorldBackdrop.tsx   # 世界背景 canvas（星空 / 暖色浮尘），支持 reduced 静态模式
+    CoreMark.tsx        # 品牌标识（顶栏、入口）
+  components.tsx        # Icon、Modal、Photo 等基础组件
 ```
 
-上表是未来源码目录，不代表当前仓库已经存在 src。当前文档继续保留在 MyLife_Project_Starter/docs；不为规范化做无必要迁移。
+规则：
 
-## 2. 设计规范到实现的映射
+- 模块之间不互相 import 内部文件；外壳通过各模块导出的读取 / 搜索函数获取全局搜索与最近活动数据。
+- 颜色、圆角、阴影只来自 `hud.css` / `worlds.css` 的 Token（[Design System v2](../design/design-system.md)）；模块 CSS 不写第二套颜色。
+- 加载、空、错误、Toast 只用 `system/feedback.tsx`，不各自实现。
 
-| 输入 | P1 实现责任 | 禁止 |
+## 3. 路由
+
+hash 路由，由 `CorePreview.tsx` 解析：
+
+| 路由 | 屏幕 |
+| --- | --- |
+| `#arrival`（默认） | VESPER 入口 |
+| `#space` | 模块总览 |
+| `#wardrobe`、`#wardrobe/avatar`、`#wardrobe/outfit` | 我的衣橱：衣物 / 形象 / 穿搭 |
+| `#storage` | 我的收纳箱 |
+| `#wardrobe/new`、`#wardrobe/item/<id>` | 意图：加衣物、打开衣物详情 |
+| `#storage/new`、`#storage/locate/<room>/<drawer>/<item>` | 意图：记一件、定位物品（`<item>` 可省略） |
+
+- 意图路由读取后用 `history.replaceState` 规范化回基础 hash（如 `#wardrobe`），刷新或返回不会重复触发。
+- 旧链接 `#avatar`、`#outfit` 改写为 `#wardrobe/avatar`、`#wardrobe/outfit`。
+- 切屏后焦点移到新屏幕 h1（入口为核心按钮）。
+- ≤ 720px 显示底部导航 `nav[aria-label="模块导航"]`（总览 / 衣橱 / 收纳箱），顶栏「模块总览」链接隐藏。
+
+## 4. 加载与性能
+
+- **模块懒加载**：`main.tsx` 懒加载 `CorePreview`；衣橱（`WardrobeModule`）与收纳箱（`StorageWorkspace`）各自 `React.lazy` 成独立 chunk，进入模块时加载；指针悬停或聚焦模块链接时预取对应 chunk。
+- **three.js**：`manualChunks` 拆出 `three` chunk，只随收纳箱下载，版本不变时可长期缓存。
+- **归档页**：A/B 探索稿 `App` 懒加载，主路由不下载 `motion`。
+- **世界背景帧率**：`WorldBackdrop` 的 `activity` —— 入口 `live`（全帧率）、总览 `calm`（约 20fps）、模块工作区 `still`（只绘一帧，星云 CSS 漂移同时停止）；减少动态效果或标签页隐藏时停止渲染循环。
+- **3D 兜底**：场景就绪前显示同尺寸占位；WebGL 不可用或减少动态效果时只显示静态画面，渲染循环停止。离开模块或页面隐藏时暂停渲染并释放资源。
+- **图片**：上传时在本机压缩（衣物主图 ≤ 1400px、缩略图 480px；形象缩略图 360px；优先 WebP），列表只用缩略图并 `loading="lazy"`；Blob URL 在卸载时释放。
+- 预算与检查方法见 [Motion System](../design/motion-system.md) 与[设计验收](../design/design-acceptance.md)。
+
+## 5. 本机存储
+
+| 位置 | 名称 | 内容 |
 | --- | --- | --- |
-| [Design System](../design/design-system.md) | tokens.css 定义完整浅深语义变量，Tailwind/shadcn 只做别名；统一排版和组件尺寸 | 每页各写 HEX、第二套主题颜色 |
-| [响应式规范](../design/responsive-guidelines.md) | 一份断点映射、容器与栅格工具；角色排版随规定区间切换 | 把 CSS var 直接塞入 @media；另选断点 |
-| [组件规范](../design/component-spec.md) | ui 组件保证尺寸、语义、键盘、异常状态；shared 组合媒体与反馈 | 复制 shadcn 到业务页改成新风格 |
-| [Motion System](../design/motion-system.md) | 命名模式、ms 到秒转换、曲线数组、reduced motion 和清理 | 多引擎控制同元素同属性 |
-| [设计验收](../design/design-acceptance.md) | 建立可浏览的组件状态样张与页面截图记录 | 用库默认样式或静态稿代替交互验收 |
+| IndexedDB | `mylife-wardrobe` | 仓库 `garments`、`avatars`、`outfits`（keyPath `id`），`meta`（键 `meta`：示例标记、当前形象、穿搭草稿） |
+| IndexedDB | `mylife-home-storage` | 仓库 `homes`，键 `home`：整份 Home 文档（含 `revision`） |
+| localStorage | `mylife.profile` | 本机资料 `{ name, createdAt }`，仅用于称呼，不是认证 |
 
-ThemeScope 将 data-theme 和 color-scheme 作用于区域；Portal 显式传递触发源主题。全局 overlay host 避开 transform 祖先，模态内下拉仍属于模态的主题和焦点上下文。相邻主题边界、嵌套 Light-in-Dark、两个主题分别打开的弹层都要验证。
+- 读改写在同一事务内完成；失败时抛出可读错误，由界面显示「无法保存到本机」并允许重试。
+- 多标签页：各模块用同名 BroadcastChannel（`mylife-wardrobe`、`mylife-home-storage`）通知其他标签页重新读取。
+- 数据结构见[数据模型](data-model.md)。
 
-## 3. 组件公共接口约定
+## 6. 世界与主题
 
-| 组件 | 建议公开接口 | 语义约束 |
-| --- | --- | --- |
-| Button | variant: primary / secondary / ghost / danger；size: sm / md / lg；loading、disabled | 导航交给 Link；loading 防重入并保留焦点 |
-| Field | label、description、error、required、disabled、readOnly | id 与描述关联；error 映射 aria-invalid |
-| Card | variant: content / navigation / selection | 导航与选择语义分开；嵌套操作不嵌套 button |
-| Dialog / Sheet | open、onOpenChange、title、description、originTheme | 焦点恢复、Esc、inert、内容滚动与主题一致 |
-| AsyncState | status、message、retryAction | 区分 loading / empty / error / success，不推断后端状态 |
-| Media | aspect、fit、alt、loading、error | 按图片角色取固定比例；不以滤镜修色 |
-| Motion wrapper | pattern、reducedMotion | 只使用规范模式；跟随系统或用户减少设置 |
+- 屏幕 / 模块根节点设置 `data-world`：入口、总览、衣橱为 `deep-space`，收纳箱为 `cozy`。
+- 弹窗、菜单、Toast 通过 Portal 渲染时携带触发源的 `data-world`。
+- 减少动态效果：跟随系统 `prefers-reduced-motion`，并支持站内开关（`data-reduced-motion="true"`）。
 
-接口是对齐基线，实际 TypeScript 组合可使用原生 props/无障碍组件库；不为了这一表创造复杂 DSL。只有存在真实重复逻辑才抽象 shared；不在 P0 写空模块占位代码。
+## 7. 后续阶段
 
-## 4. 状态与依赖边界
-
-- 页面负责布局和组合，业务逻辑位于模块 hooks/services。组件不直接调用第三方 AI API。
-- TanStack Query 管服务端获取、缓存和刷新；Zustand 仅管跨组件且需要共享的客户端状态。表单本地状态留在表单，不复制同一份远端数据到两个 store。
-- API 类型由 schema 生成或集中维护；任务状态、可重试/可取消能力由服务端契约决定，不能从按钮颜色推断。
-- 路由、弹窗与长任务必须覆盖 loading/error/empty；长任务查询失败不直接再次创建生成请求。
-- Motion 为默认动效库；简单状态可用 CSS；GSAP 只对有必要的复杂时间轴按页懒加载。引擎所有权和预算见 Motion 文档。
-- shadcn/ui 作为组件底座，保留无障碍语义后适配 MyLife；不把它的默认颜色和尺寸当设计系统。
-- 不默认引入 Three.js、实时 3D 人体或复杂动画框架。依赖版本在 P1 初始化时锁定，本次文档不凭空指定未经验证版本。
-
-## 5. P1 接入顺序
-
-先落 Token/字体与区域主题 → 基础组件及双主题状态样张 → 响应式容器 → Motion 模式与减少动态效果 → 首页组合。完成设计验收后再接真实业务，不能先铺所有页面再回头修主题。
+后端阶段新增 API client 层（模块 hook 通过 service 访问服务端，组件不直接请求第三方 AI）、会话状态与本机数据迁移；届时再评估服务端缓存方案。AI 调用只经后端适配层，浏览器不持有密钥。见[系统架构](system-architecture.md)。
