@@ -1,10 +1,11 @@
 import { chromium } from 'playwright-core';
 import assert from 'node:assert/strict';
 import fs from 'node:fs/promises';
+import { executablePath } from './browser-path.mjs';
 
 const base = process.env.PREVIEW_URL || 'http://127.0.0.1:4173';
 const url = base + '/design-preview/core';
-const browser = await chromium.launch({ executablePath: process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe', headless: true });
+const browser = await chromium.launch({ executablePath, headless: true });
 const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
 const page = await context.newPage();
 const results = [], errors = [];
@@ -31,9 +32,15 @@ async function fits(target = page) {
   });
   assert.ok(layout.docW <= layout.w + 1 && layout.docH <= layout.h + 1 && layout.paneW <= layout.clientW + 1 && layout.paneH <= layout.clientH + 1 && layout.y === 0 && !layout.clipped.length, JSON.stringify(layout));
 }
-const screens = [['arrival','光启核心'], ['space','模块总览'], ['wardrobe','数字衣橱'], ['avatar','虚拟形象'], ['outfit','穿搭工作台'], ['storage','物品收纳']];
+const screens = [['arrival','光启核心'], ['space','模块总览'], ['wardrobe','我的衣橱'], ['wardrobe/avatar','我的衣橱'], ['wardrobe/outfit','我的衣橱'], ['storage','我的收纳箱']];
+const modules = [['wardrobe','我的衣橱'], ['storage','我的收纳箱']];
+async function area(hash, target = page) {
+  await target.locator('nav[aria-label="衣橱分区"] a[aria-current="page"][href="#' + hash + '"]').waitFor();
+}
 async function visit(hash, name) {
-  await page.goto(url + '#' + hash); await screen(name); await page.locator('.hud-page').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
+  await page.goto(url + '#' + hash); await screen(name);
+  if (hash.startsWith('wardrobe')) await area(hash);
+  await page.locator('.hud-page').evaluate(el => Promise.all(el.getAnimations().map(a => a.finished)));
 }
 try {
   await check('All default preview entrances open the single ignition screen', async () => {
@@ -76,7 +83,7 @@ try {
     for (const card of await cards.all()) {
       await card.hover();
       await page.waitForFunction(el => Number(getComputedStyle(el.querySelector('.module-window'), '::before').opacity) > .9, await card.elementHandle());
-      assert.ok(await card.locator('.module-hologram').evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42 < -1));
+      assert.ok(await card.locator('.holo-closet, .holo-room').evaluate(el => new DOMMatrixReadOnly(getComputedStyle(el).transform).m42 < -1));
       assert.match(page.url(), /#space$/);
     }
     await page.mouse.move(0,0);
@@ -84,18 +91,35 @@ try {
     assert.ok(await cards.first().evaluate(el => el.matches(':focus-visible')));
     await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.card-wardrobe .module-window'), '::before').opacity) > .9);
     await page.keyboard.press('Tab');
-    await page.waitForFunction(() => new DOMMatrixReadOnly(getComputedStyle(document.querySelector('.card-avatar .module-window'), '::before').transform).m42 > 30);
-    await page.keyboard.press('Enter'); await screen('虚拟形象');
+    await page.waitForFunction(() => Number(getComputedStyle(document.querySelector('.card-storage .module-window'), '::before').opacity) > .9);
+    await page.keyboard.press('Enter'); await screen('我的收纳箱');
     await visit('space', '模块总览');
   });
-  await check('Directory opens each module and returns, including direct links and refresh', async () => {
-    for (const [id, name] of screens.slice(2)) {
+  await check('Directory lists two same-level modules; each opens, survives refresh and returns', async () => {
+    assert.deepEqual(await page.locator('.module-card h2').allInnerTexts(), modules.map(([, name]) => name));
+    for (const [id, name] of modules) {
       await page.locator('.module-deck a[href="#' + id + '"]').click(); await screen(name);
-      await page.reload(); await screen(name); await page.locator('.hud-back').click(); await screen('模块总览');
+      await page.reload(); await screen(name); await page.locator('.hud-exit').click(); await screen('模块总览');
+    }
+  });
+  await check('My Wardrobe holds closet, avatar and outfit as one module with shared state and legacy links', async () => {
+    await visit('wardrobe', '我的衣橱');
+    assert.deepEqual(await page.locator('nav[aria-label="衣橱分区"] a').allInnerTexts(), ['衣物', '形象', '穿搭']);
+    await page.getByRole('link', { name: '去搭配' }).click(); await area('wardrobe/outfit'); await screen('我的衣橱');
+    assert.equal(await page.locator('.outfit-board img').count(), 2);
+    await page.getByText('搭配中 · 1 件').waitFor();
+    await page.getByRole('link', { name: '更换形象' }).click(); await area('wardrobe/avatar');
+    await page.getByRole('link', { name: '用于穿搭' }).click(); await area('wardrobe/outfit');
+    assert.equal(await page.locator('.outfit-board img').count(), 2);
+    await page.goBack(); await area('wardrobe/avatar'); await page.goBack(); await area('wardrobe/outfit');
+    await page.getByRole('button', { name: '移除夹克' }).click(); await page.getByText('搭配为空').waitFor();
+    for (const [legacy, hash] of [['avatar', 'wardrobe/avatar'], ['outfit', 'wardrobe/outfit']]) {
+      await page.goto(url + '#' + legacy); await screen('我的衣橱'); await area(hash);
+      assert.equal(new URL(page.url()).hash, '#' + hash);
     }
   });
   await check('Wardrobe filtering, detail dialog, empty recovery and in-session favorites', async () => {
-    await visit('wardrobe', '数字衣橱'); await page.getByRole('button', { name: '收藏', exact: true }).click();
+    await visit('wardrobe', '我的衣橱'); await page.getByRole('button', { name: '收藏', exact: true }).click();
     await page.getByRole('button', { name: '查看全部衣物' }).click();
     const opener = page.getByRole('button', { name: '查看赤陶色夹克详情' });
     await opener.click(); await page.getByRole('dialog').getByRole('button', { name:'收藏衣物' }).click();
@@ -105,10 +129,10 @@ try {
     await page.getByRole('heading', { name: '还没有收藏的衣物' }).waitFor();
   });
   await check('Reference view switches crop; outfit board adds and removes the sample garment', async () => {
-    await visit('avatar','虚拟形象'); await page.getByRole('button',{name:'局部'}).click();
+    await visit('wardrobe/avatar','我的衣橱'); await page.getByRole('button',{name:'局部'}).click();
     assert.equal(await page.locator('.portrait-media.crop-active img').count(),1);
     await page.getByRole('button',{name:'全身'}).click(); assert.equal(await page.locator('.crop-active').count(),0);
-    await visit('outfit','穿搭工作台'); await page.getByRole('button',{name:'加入夹克'}).click();
+    await visit('wardrobe/outfit','我的衣橱'); await page.getByRole('button',{name:'加入夹克'}).click();
     assert.equal(await page.locator('.outfit-board img').count(),2);
     await page.getByRole('button',{name:'移除夹克'}).click(); assert.equal(await page.locator('.outfit-board img').count(),1);
   });
@@ -133,7 +157,7 @@ try {
         if (width === 390 || width === 1440 || width === 768 || width === 667) {
           for (const img of await page.locator('.hud-page img').all()) await img.evaluate(el => el.decode());
           const size = width === 390 ? 'mobile' : width === 768 ? 'tablet' : width === 667 ? 'landscape' : 'desktop';
-          await page.screenshot({path: output + '/' + id + '-' + size + '.png', animations: 'disabled'});
+          await page.screenshot({path: output + '/' + id.replace('/', '-') + '-' + size + '.png', animations: 'disabled'});
         }
       }
     }

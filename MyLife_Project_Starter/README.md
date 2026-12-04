@@ -23,7 +23,7 @@ MyLife 是供本人及受邀朋友使用的个人生活管理 Web 网站。用�
 | 领域 | 文档 |
 | --- | --- |
 | 产品 | [概述](docs/product/product-overview.md)、[需求](docs/product/functional-requirements.md)、[旅程](docs/product/user-journey.md) |
-| 设计 | [哲学](docs/design/design-philosophy.md)、[Design System](docs/design/design-system.md)、[组件](docs/design/component-spec.md)、[响应式](docs/design/responsive-guidelines.md)、[Motion](docs/design/motion-system.md)、[首页](docs/design/homepage-spec.md)、[验收](docs/design/design-acceptance.md) |
+| 设计 | [HUD 视觉系统 v2](docs/design/hud-visual-system.md)、[哲学](docs/design/design-philosophy.md)、[Design System](docs/design/design-system.md)、[组件](docs/design/component-spec.md)、[响应式](docs/design/responsive-guidelines.md)、[Motion](docs/design/motion-system.md)、[首页](docs/design/homepage-spec.md)、[验收](docs/design/design-acceptance.md) |
 | 架构 | [系统](docs/architecture/system-architecture.md)、[前端](docs/architecture/frontend-architecture.md)、[数据模型](docs/architecture/data-model.md)、[安全](docs/architecture/security-checklist.md) |
 | 计划 | [阶段路线与剩余任务](docs/roadmap/development-roadmap.md)、[Definition of Done](docs/roadmap/definition-of-done.md) |
 

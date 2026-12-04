@@ -46,8 +46,8 @@ export function ItemEditor({ home, origin, item, close, save, remove }: ItemEdit
     try { await save({ roomId, drawerId }, { id: item?.id ?? crypto.randomUUID(), name: name.trim(), note: note.trim(), ...(photo ? { photo } : {}) }); }
     catch (e) { setError(messageOf(e)); setBusy(false); }
   }
-  return <Modal title={item ? '编辑物品' : '添加物品'} theme="light" onClose={close}>
-    <form className="storage-form" onSubmit={e => { e.preventDefault(); if (!busy) void submit(); }}>
+  return <Modal title={item ? '编辑物品' : '添加物品'} theme="dark" onClose={close}>
+    <form className="storage-form hud-form" onSubmit={e => { e.preventDefault(); if (!busy) void submit(); }}>
       <label>物品名称<input autoComplete="off" required maxLength={60} value={name} onChange={e => setName(e.target.value)} /></label>
       <label>物品说明<textarea maxLength={400} rows={3} value={note} onChange={e => setNote(e.target.value)} placeholder="颜色、用途，或你会用来搜索的词" /></label>
       <label>存放位置<select value={target} onChange={e => setTarget(e.target.value)}>{allDrawers(home).map(d =>
@@ -55,12 +55,12 @@ export function ItemEditor({ home, origin, item, close, save, remove }: ItemEdit
       <label>物品照片（选填）<input type="file" accept="image/*" onChange={e => void attach(e.target.files?.[0])} /></label>
       {photo && <img className="storage-photo" src={photo} alt="物品照片预览" />}
       {error && <p role="alert">{error}</p>}
-      <div className="storage-actions">
-        {item && <button type="button" className="storage-remove" disabled={busy} onClick={async () => {
+      <div className="hud-actions">
+        {item && <button type="button" className="hud-btn hud-btn--danger storage-remove" disabled={busy} onClick={async () => {
           if (!confirmRemove) { setConfirmRemove(true); return; }
           setBusy(true); try { await remove(); } catch (e) { setError(messageOf(e)); setBusy(false); }
         }}>{confirmRemove ? '确认移出' : '移出清单'}</button>}
-        <button type="button" onClick={close}>取消</button><button type="submit" className="storage-primary" disabled={busy}>保存物品</button>
+        <button type="button" className="hud-btn hud-btn--ghost" onClick={close}>取消</button><button type="submit" className="hud-btn hud-btn--primary" disabled={busy}>保存物品</button>
       </div>
     </form>
   </Modal>;
@@ -70,8 +70,8 @@ export function Overview({ home, close, locate }: { home: Home; close(): void; l
   const [filter, setFilter] = useState('');
   const groups = searchDrawers(home, filter);
   const total = allDrawers(home).reduce((n, d) => n + d.items.length, 0);
-  return <Modal title="全屋物品总览" theme="light" onClose={close}>
-    <div className="storage-overview">
+  return <Modal title="全屋物品总览" theme="dark" onClose={close}>
+    <div className="storage-overview hud-form">
       <p className="storage-meta">{homeName} · {home.rooms.length} 个房间 · {total} 件物品</p>
       <input type="search" aria-label="筛选总览" placeholder="按物品、说明或位置筛选" value={filter} onChange={e => setFilter(e.target.value)} />
       {home.rooms.map(room => {
@@ -79,9 +79,9 @@ export function Overview({ home, close, locate }: { home: Home; close(): void; l
         if (!visible.length) return null;
         return <div key={room.id} className="storage-room-group"><h3>{room.name} › {room.cabinet.name}</h3>
           {visible.map(d => <div key={d.drawerId} className="storage-overview-group">
-            <button className="storage-drawer-heading" onClick={() => locate(d)}>{d.name}<small>{d.items.length} 件</small></button>
-            {d.items.map(item => <button key={item.id} className="storage-overview-item" onClick={() => locate(d, item.id)}>
-              <span><b>{item.name}</b>{item.note && <small>{item.note}</small>}</span><small>定位</small>
+            <button className="storage-drawer-heading hud-row" onClick={() => locate(d)}>{d.name}<small>{d.items.length} 件</small></button>
+            {d.items.map(item => <button key={item.id} className="storage-overview-item hud-row" onClick={() => locate(d, item.id)}>
+              <span><b>{item.name}</b>{item.note && <small>{item.note}</small>}</span><span className="hud-chip hud-chip--signal">定位</span>
             </button>)}
           </div>)}</div>;
       })}
@@ -106,8 +106,8 @@ export function Settings({ room, close, save, importRoom }: {
     setBusy(true); setError('');
     try { await action(); } catch (e) { setError(messageOf(e)); } finally { setBusy(false); }
   }
-  return <Modal title="房间设置" theme="light" onClose={close}>
-    <form className="storage-form" onSubmit={e => {
+  return <Modal title="房间设置" theme="dark" onClose={close}>
+    <form className="storage-form hud-form" onSubmit={e => {
       e.preventDefault();
       if (!roomName.trim() || !cabinetName.trim()) { setError('请填写房间和柜子名称。'); return; }
       void run(() => save({ roomName: roomName.trim(), cabinetName: cabinetName.trim(), finish, count: Number(count) }));
@@ -118,16 +118,16 @@ export function Settings({ room, close, save, importRoom }: {
         <option value="honey">蜂蜜木</option><option value="sage">鼠尾草绿</option><option value="cherry">樱桃木</option>
       </select></label><label>抽屉数量<input type="number" min="1" max="6" required value={count} onChange={e => setCount(e.target.value)} /></label></div>
       {Number(count) > 0 && affected > 0 && <p className="storage-meta">撤掉抽屉中的 {affected} 件物品会移到第 {count} 层。</p>}
-      <div className="storage-actions"><button type="button" onClick={close}>取消</button><button type="submit" className="storage-primary" disabled={busy}>保存设置</button></div>
+      <div className="hud-actions"><button type="button" className="hud-btn hud-btn--ghost" onClick={close}>取消</button><button type="submit" className="hud-btn hud-btn--primary" disabled={busy}>保存设置</button></div>
     </form>
-    <details className="storage-import"><summary>导入独立版记录</summary>
+    <details className="storage-import hud-form"><summary>导入独立版记录</summary>
       <p>在原来记录物品的页面打开设置，选择「导出收纳记录」。</p>
       <input type="file" aria-label="选择独立版记录" accept=".json,application/json" disabled={busy} onChange={e => {
         const file = e.target.files?.[0]; setIncoming(null);
         if (file) void run(async () => setIncoming(await readLegacyRoom(file)));
       }} />
       {incoming && <div><p>{incoming.name} › {incoming.cabinet.name} · {incoming.cabinet.drawers.length} 层抽屉 · {incoming.cabinet.drawers.reduce((n, d) => n + d.items.length, 0)} 件物品</p>
-        <button className="storage-primary" disabled={busy} onClick={() => void run(() => importRoom(incoming))}>导入到我的家</button></div>}
+        <button className="hud-btn hud-btn--primary hud-btn--sm" disabled={busy} onClick={() => void run(() => importRoom(incoming))}>导入到我的家</button></div>}
     </details>
     {error && <p role="alert">{error}</p>}
   </Modal>;

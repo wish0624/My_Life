@@ -2,8 +2,24 @@ import { useEffect, useId, useRef } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export type Theme = 'light' | 'dark';
-export type IconName = 'arrow' | 'chevron' | 'check' | 'close' | 'menu' | 'hanger' | 'grid' | 'sun' | 'moon' | 'spark' | 'user' | 'plus' | 'refresh' | 'layers' | 'search';
+export type IconName = 'arrow' | 'chevron' | 'check' | 'close' | 'menu' | 'hanger' | 'grid' | 'sun' | 'moon' | 'spark' | 'user' | 'plus' | 'refresh' | 'layers' | 'search'
+  | 'minus' | 'undo' | 'focus' | 'more' | 'home' | 'box' | 'floor' | 'stone' | 'wall' | 'window' | 'plant' | 'lantern' | 'cabinet' | 'erase';
 const paths: Record<IconName, ReactNode> = {
+  // HUD 视觉系统：统一 24px 网格、1.75 线宽、圆头线性图标。
+  minus: <path d="M5 12h14" />,
+  undo: <><path d="M8 6 4 10l4 4" /><path d="M4 10h10a5 5 0 0 1 0 10h-3" /></>,
+  focus: <path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5" />,
+  more: <><circle cx="5" cy="12" r="1" /><circle cx="12" cy="12" r="1" /><circle cx="19" cy="12" r="1" /></>,
+  home: <><path d="M3 11 12 4l9 7" /><path d="M5 9.5V20h14V9.5" /><path d="M10 20v-6h4v6" /></>,
+  box: <><path d="M3 8 12 4l9 4-9 4-9-4Z" /><path d="M3 8v8l9 4 9-4V8M12 12v8" /></>,
+  floor: <><path d="M2 18 8 6h14l-6 12Z" /><path d="M5 12h14M12.5 6l-6 12M17.5 6l-6 12" /></>,
+  stone: <><rect x="3" y="12" width="8" height="7" rx="2.5" /><rect x="13" y="13" width="8" height="6" rx="2.5" /><rect x="7.5" y="4.5" width="9" height="6" rx="2.5" /></>,
+  wall: <><rect x="3" y="5" width="18" height="14" rx="1" /><path d="M3 9.7h18M3 14.3h18M9 5v4.7M15 5v4.7M6 9.7v4.6M12 9.7v4.6M18 9.7v4.6M9 14.3V19M15 14.3V19" /></>,
+  window: <><rect x="5" y="3" width="14" height="18" rx="1" /><path d="M12 3v18M5 12h14" /></>,
+  plant: <><path d="M8 15h8l-1 6H9Z" /><path d="M12 15V9" /><path d="M12 10c0-3 2-5 5-5 0 3-2 5-5 5ZM12 12.5c0-2.5-2-4.5-5-4.5 0 2.5 2 4.5 5 4.5Z" /></>,
+  lantern: <><path d="M10 3h4M12 3v3" /><path d="M8 7h8l-1 11H9Z" /><path d="M7 7h10M7 18h10M12 10.5v4" /></>,
+  cabinet: <><rect x="4" y="4" width="16" height="15" rx="1" /><path d="M4 9h16M4 14h16M11 6.5h2M11 11.5h2M11 16.5h2M6.5 19v2M17.5 19v2" /></>,
+  erase: <><path d="m14 3.5 6.5 6.5-3 3L11 6.5Z" /><path d="m12.5 8-8.3 8.3a1.5 1.5 0 0 0 2.1 2.1L14.6 10" /></>,
   search: <><circle cx="10" cy="10" r="6.5" /><path d="m15 15 5 5" /></>,
   arrow: <><path d="M5 12h14M13 6l6 6-6 6" /></>,
   chevron: <path d="m9 5 7 7-7 7" />,

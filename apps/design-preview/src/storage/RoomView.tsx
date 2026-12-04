@@ -40,7 +40,7 @@ export function RoomView(props: Props) {
     if (inspecting) scene.current?.face();
     else scene.current?.back();
   }, [scene, sceneVersion, inspecting, index, room.id, room.world, room.cabinet.turn]);
-  return <div className="storage-stage">
+  return <div className="storage-stage hud-stage">
     <canvas ref={canvas} tabIndex={0} aria-label={room.name + '建造场景，点地面摆放物件，拖动旋转视角'} />
     <button ref={pin} hidden className="storage-pin" onClick={() => props.openDrawer(index)}>{room.cabinet.name} · 打开</button>
     {error && <p className="storage-graphics-note" role="status">3D 场景暂时无法显示。可以通过「全屋总览」打开抽屉，存放或查找物品。</p>}

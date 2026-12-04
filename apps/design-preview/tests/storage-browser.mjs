@@ -4,13 +4,14 @@ import path from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { chromium } from 'playwright-core';
 import { OrthographicCamera, Vector3 } from 'three';
+import { executablePath } from './browser-path.mjs';
 
 const base = process.env.PREVIEW_URL || 'http://127.0.0.1:4173';
 const entry = base + '/design-preview/core';
 const legacyHtml = process.env.STORAGE_LEGACY_HTML || fileURLToPath(new URL('../../../tools/storage-migration/legacy-offline.html', import.meta.url));
 const output = process.env.STORAGE_QA_DIR || '.qa/storage';
 const browser = await chromium.launch({
-  executablePath: process.env.EDGE_PATH || 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe',
+  executablePath,
   headless: true, args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--disable-background-networking'],
 });
 const errors = [], passed = [];
@@ -58,16 +59,16 @@ const report = () => fs.writeFile(path.join(output, 'report.json'), JSON.stringi
 try {
   await fs.mkdir(output, { recursive: true });
   watch(page);
-  await check('ML 首页进入第四模块，同源加载可交互房间', async () => {
+  await check('ML 首页进入「我的收纳箱」模块，同源加载可交互房间', async () => {
     const requests = [];
     page.on('request', r => requests.push(r.url()));
     await page.goto(entry);
     await page.locator('.reactor-control').click();
     await page.getByRole('heading', { name: '模块总览' }).waitFor();
-    assert.equal(await page.locator('.module-card').count(), 4);
+    assert.equal(await page.locator('.module-card').count(), 2);
     assert.ok(!requests.some(u => u.includes('/home-storage/wall.webp')));
     await page.screenshot({ path: path.join(output, 'modules.png') });
-    await page.getByRole('link', { name: '物品收纳' }).click();
+    await page.getByRole('link', { name: '我的收纳箱' }).click();
     await rendered(page);
     assert.equal(new URL(page.url()).hash, '#storage');
     assert.equal(await page.locator('iframe').count(), 0);
@@ -90,7 +91,7 @@ try {
   });
   await check('打开柜子、记入说明和照片、刷新后按备注定位', async () => {
     await button(page, '找物').click(); await page.locator('.storage-pin').click();
-    await button(page, '中层抽屉').click(); await button(page, '＋ 记一件').click();
+    await button(page, '中层抽屉').click(); await button(page, '记一件').click();
     await page.getByLabel('物品名称', { exact: true }).fill('相机备用电池');
     await page.getByLabel('物品说明').fill('贴着橙色胶带');
     await page.getByLabel('物品照片（选填）').setInputFiles({
@@ -120,7 +121,7 @@ try {
     assert.ok((await page.getByRole('dialog').innerText()).includes('移到第 2 层'));
     await button(page, '保存设置').click();
     await page.getByRole('link', { name: '返回模块总览' }).click();
-    await page.getByRole('link', { name: '物品收纳' }).click(); await rendered(page);
+    await page.getByRole('link', { name: '我的收纳箱' }).click(); await rendered(page);
     await located(page, '工作间 橙色', '相机备用电池');
     assert.ok((await page.locator('.storage-hint').innerText()).endsWith('第 2 层抽屉'));
   });
@@ -168,14 +169,14 @@ try {
   await check('390px 触屏从 ML 进入，通过备注打开中层抽屉，页面无横向溢出', async () => {
     const mobile = await browser.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 1, isMobile: true, hasTouch: true, reducedMotion: 'reduce' });
     const m = await mobile.newPage(); watch(m); await m.goto(entry + '#space');
-    await m.getByRole('link', { name: '物品收纳' }).tap(); await rendered(m);
+    await m.getByRole('link', { name: '我的收纳箱' }).tap(); await rendered(m);
     const first = await m.screenshot();
     await located(m, '蓝色挂绳', '备用钥匙');
     assert.equal(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     const second = await m.screenshot();
     const frame = await browser.newPage({ viewport: { width: 904, height: 954 }, deviceScaleFactor: 1 });
     const panel = (label, shot) => '<div><h2>' + label + '</h2><img alt="" src="data:image/png;base64,' + shot.toString('base64') + '"></div>';
-    await frame.setContent('<style>*{box-sizing:border-box}body{margin:0;padding:24px 22px;display:flex;justify-content:space-around;background:#eeeae1;color:#483c31;font:16px "Microsoft YaHei",sans-serif}h2{margin:0 0 10px;font-size:20px}img{width:410px;display:block;border:10px solid #282a29;border-radius:34px;box-shadow:0 5px 12px #3b322b30}</style>' + panel('进入物品收纳', first) + panel('搜索后打开抽屉', second));
+    await frame.setContent('<style>*{box-sizing:border-box}body{margin:0;padding:24px 22px;display:flex;justify-content:space-around;background:#eeeae1;color:#483c31;font:16px "Microsoft YaHei",sans-serif}h2{margin:0 0 10px;font-size:20px}img{width:410px;display:block;border:10px solid #282a29;border-radius:34px;box-shadow:0 5px 12px #3b322b30}</style>' + panel('进入我的收纳箱', first) + panel('搜索后打开抽屉', second));
     await frame.locator('img').evaluateAll(imgs => Promise.all(imgs.map(i => i.decode())));
     await frame.screenshot({ path: path.join(output, 'mobile-flow.png') });
     await frame.close(); await mobile.close();

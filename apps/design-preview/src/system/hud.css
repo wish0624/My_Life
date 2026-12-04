@@ -1,0 +1,191 @@
+/*
+ * MyLife HUD 视觉系统 v2
+ * 应用外壳与每个模块（我的衣橱、我的收纳箱……）共用的唯一样式来源。
+ * 规范说明见 MyLife_Project_Starter/docs/design/hud-visual-system.md。
+ *
+ * 规则：
+ * 1. 模块样式只引用 --hud-* 语义 Token，不再声明私有颜色、字体、圆角。
+ * 2. 交互色（焦点、选中、链接）全局统一为 --hud-accent；--module-tint 只用于模块识别（卡片光晕、内容舞台聚光）。
+ * 3. 照片、全息图、像素房间等属于「内容画面」，保持原貌，由 .hud-stage / .hud-panel 统一取景。
+ */
+.ml-hud {
+  /* ---- 原始色板 ---- */
+  --hud-ink-950: #060b0f;
+  --hud-ink-900: #090f14;
+  --hud-ink-850: #0b1218;
+  --hud-ink-800: #101b22;
+  --hud-ink-750: #13212b;
+  --hud-ink-700: #17242d;
+  --hud-ink-600: #1e2d36;
+  --hud-steel-500: #31434c;
+  --hud-steel-400: #4b6471;
+  --hud-steel-300: #5b919e;
+  --hud-mist-300: #7f939c;
+  --hud-mist-200: #a0b2ba;
+  --hud-mist-100: #e3f6f7;
+  --hud-white: #eef8fa;
+  --hud-cyan-400: #7be8f0;
+  --hud-amber-400: #ffb05e;
+  --hud-amber-300: #ffc982;
+  --hud-coral-300: #ff9f90;
+  --hud-mint-300: #9fe0b0;
+
+  /* ---- 语义：表面 ---- */
+  --hud-bg: var(--hud-ink-900);
+  --hud-bar: linear-gradient(105deg, #111b22, #0b1218 48%, #0e171e);
+  --hud-surface: linear-gradient(130deg, var(--hud-ink-600), var(--hud-ink-800) 65%, var(--hud-ink-700));
+  --hud-surface-flat: var(--hud-ink-800);
+  --hud-surface-raised: var(--hud-ink-750);
+  --hud-glass: rgb(9 17 23 / .86);
+  --hud-field: #0a141a;
+  --hud-hover: #152a33;
+  --hud-selected: #142e37;
+  --hud-media: radial-gradient(ellipse at center, #243a46, #111e26 76%);
+  --hud-scrim: rgb(2 6 9 / .72);
+
+  /* ---- 语义：线条 ---- */
+  --hud-line: var(--hud-steel-500);
+  --hud-line-strong: var(--hud-steel-400);
+  --hud-line-control: var(--hud-steel-300);
+
+  /* ---- 语义：文字 ---- */
+  --hud-text: var(--hud-mist-100);
+  --hud-text-strong: var(--hud-white);
+  --hud-text-muted: var(--hud-mist-200);
+  --hud-text-faint: var(--hud-mist-300);
+
+  /* ---- 语义：信号 ---- */
+  --hud-accent: var(--hud-cyan-400);       /* 焦点、选中、链接、可交互提示 */
+  --hud-accent-soft: rgb(123 232 240 / .14);
+  --hud-energy: var(--hud-amber-400);      /* 主操作、收藏、点火 */
+  --hud-energy-gradient: linear-gradient(115deg, var(--hud-amber-300), #f6a858);
+  --hud-energy-fg: #261706;
+  --hud-danger: var(--hud-coral-300);
+  --hud-success: var(--hud-mint-300);
+  --module-tint: var(--hud-accent);        /* 由模块覆盖，仅用于识别 */
+
+  /* ---- 字体 ---- */
+  --hud-font: 'Geist Variable', 'Noto Sans SC', 'PingFang SC', 'Microsoft YaHei', system-ui, sans-serif;
+  --hud-text-display: clamp(52px, 6.3vw, 104px);
+  --hud-text-page: clamp(34px, 4.1vw, 68px);
+  --hud-text-title: clamp(1.15rem, 1.8vw, 1.8rem);
+  --hud-text-heading: 1.08rem;
+  --hud-text-body: .94rem;
+  --hud-text-label: .86rem;
+  --hud-text-caption: .76rem;
+  --hud-weight-heading: 650;
+  --hud-weight-display: 740;
+  --hud-tracking-display: -.055em;
+
+  /* ---- 形状与尺寸 ---- */
+  --hud-radius: 2px;
+  --hud-radius-field: 3px;
+  --hud-notch: 10px;
+  --hud-tick: 44px;
+  --hud-target: 44px;
+  --hud-control: 40px;
+  --hud-gap-1: 4px;
+  --hud-gap-2: 8px;
+  --hud-gap-3: 12px;
+  --hud-gap-4: 16px;
+  --hud-gap-6: 24px;
+  --hud-inset: clamp(20px, 4.3vw, 84px);
+
+  /* ---- 阴影与材质 ---- */
+  --hud-shadow-panel: inset 0 1px #83959e45, 3px 4px #1b2932, 4px 5px #4b647177, 8px 11px 19px #0005;
+  --hud-shadow-float: inset 0 1px #83959e2e, 0 10px 28px #0009;
+  --hud-blur: blur(10px) saturate(1.15);
+  --hud-grid: linear-gradient(#6dbac808 1px, transparent 1px), linear-gradient(90deg, #6dbac808 1px, transparent 1px);
+
+  /* ---- 动效 ---- */
+  --hud-ease: cubic-bezier(.2, .7, .2, 1);
+  --hud-fast: .2s;
+  --hud-panel: .35s;
+
+  color: var(--hud-text);
+  color-scheme: dark;
+  font-family: var(--hud-font);
+}
+.ml-hud [data-module="wardrobe"], .ml-hud[data-module="wardrobe"], .ml-hud .card-wardrobe { --module-tint: var(--hud-cyan-400); }
+.ml-hud [data-module="storage"], .ml-hud[data-module="storage"], .ml-hud .card-storage { --module-tint: var(--hud-amber-400); }
+
+.ml-hud :focus-visible { outline: 2px solid var(--hud-accent); outline-offset: -2px; }
+.ml-hud a { color: inherit; text-decoration: none; }
+.ml-hud :is(button, input, select, textarea) { font: inherit; color: inherit; }
+
+/* ---- 文字 ---- */
+.hud-eyebrow { display: block; color: var(--hud-text-faint); font-size: var(--hud-text-caption); line-height: 1.3; letter-spacing: .04em; }
+.hud-muted { color: var(--hud-text-muted); }
+.hud-sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+
+/* ---- 面板 ---- */
+.hud-panel { position: relative; border: 1px solid var(--hud-line-strong); background: var(--hud-surface); box-shadow: var(--hud-shadow-panel); }
+.hud-panel::before { content: ''; position: absolute; z-index: 1; top: -1px; left: 13px; width: var(--hud-tick); height: 2px; background: var(--module-tint); }
+.hud-glass { border: 1px solid var(--hud-line-strong); background: var(--hud-glass); box-shadow: var(--hud-shadow-float); backdrop-filter: var(--hud-blur); -webkit-backdrop-filter: var(--hud-blur); border-radius: var(--hud-radius); }
+
+/* ---- 按钮 ---- */
+.hud-btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: var(--hud-target); padding: 8px 16px; border: 1px solid transparent; border-radius: var(--hud-radius);
+  background: transparent; font-size: var(--hud-text-body); font-weight: 600; line-height: 1.2; white-space: nowrap; cursor: pointer;
+  transition: color var(--hud-fast), border-color var(--hud-fast), background-color var(--hud-fast), filter var(--hud-fast); }
+.hud-btn:disabled, .hud-btn[aria-disabled="true"] { opacity: .45; cursor: default; }
+.hud-btn--primary { color: var(--hud-energy-fg); background: var(--hud-energy-gradient); border: 0; border-radius: 0;
+  clip-path: polygon(0 0, 100% 0, 100% calc(100% - var(--hud-notch)), calc(100% - var(--hud-notch)) 100%, 0 100%); }
+.hud-btn--primary:not(:disabled):is(:hover, :focus-visible) { filter: brightness(1.12); }
+.ml-hud .hud-btn--primary:focus-visible { outline: 3px solid #18363a; outline-offset: -5px; }
+.hud-btn--secondary { color: var(--hud-text); background: var(--hud-selected); border-color: var(--hud-line-control); }
+.hud-btn--secondary:not(:disabled):is(:hover, [aria-pressed="true"]) { color: var(--hud-accent); border-color: var(--hud-accent); }
+.hud-btn--ghost { color: var(--hud-text); }
+.hud-btn--ghost:not(:disabled):hover { color: var(--hud-accent); background: var(--hud-hover); }
+.hud-btn--danger { color: var(--hud-danger); }
+.hud-btn--danger:not(:disabled):hover { background: #3a2422; }
+.hud-btn--icon { width: var(--hud-target); padding: 0; }
+.hud-btn--sm { min-height: 36px; padding: 4px 12px; font-size: var(--hud-text-label); }
+.hud-btn--sm.hud-btn--icon { width: 36px; }
+
+/* ---- 分段控件（标签页、筛选、模式切换共用） ---- */
+.hud-seg { display: inline-flex; align-items: stretch; gap: 2px; min-height: var(--hud-target); }
+.hud-seg > :is(button, a) { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 7px; min-height: var(--hud-target); padding: 2px 14px 0;
+  border: 0; background: none; color: var(--hud-text-muted); font-size: var(--hud-text-label); font-weight: 600; cursor: pointer; transition: color var(--hud-fast); }
+.hud-seg > :is(button, a)::after { content: ''; position: absolute; inset: auto 8px 0; height: 2px; background: var(--hud-accent); transform: scaleX(0); transition: transform var(--hud-fast); }
+.hud-seg > :is(button, a):hover { color: var(--hud-text); }
+.hud-seg > :is([aria-pressed="true"], [aria-current="page"]) { color: var(--hud-accent); }
+.hud-seg > :is([aria-pressed="true"], [aria-current="page"])::after { transform: scaleX(1); }
+
+/* ---- 表单 ---- */
+.hud-form { display: grid; gap: 12px; }
+.hud-form label { display: grid; align-content: start; gap: 6px; color: var(--hud-text-muted); font-size: var(--hud-text-label); }
+.hud-field, .hud-form :is(input:not([type="checkbox"]):not([type="radio"]):not([type="file"]), textarea, select) {
+  width: 100%; min-width: 0; min-height: var(--hud-control); padding: 8px 10px; border: 1px solid var(--hud-line-strong); border-radius: var(--hud-radius-field);
+  background: var(--hud-field); color: var(--hud-text); font-size: var(--hud-text-body); transition: border-color var(--hud-fast); }
+.hud-field:hover, .hud-form :is(input, textarea, select):hover { border-color: var(--hud-line-control); }
+.hud-field::placeholder, .hud-form :is(input, textarea)::placeholder { color: var(--hud-text-faint); }
+.ml-hud .hud-form input[type="file"] { width: 100%; min-height: 0; padding: 0; border: 0; border-radius: 0; background: none; color: var(--hud-text-muted); font-size: var(--hud-text-label); }
+.hud-form input[type="file"]::file-selector-button { margin-right: 10px; padding: 7px 12px; border: 1px solid var(--hud-line-control); border-radius: var(--hud-radius); background: var(--hud-selected); color: var(--hud-text); font: inherit; cursor: pointer; }
+.ml-hud select option { background: var(--hud-surface-flat); color: var(--hud-text); }
+.ml-hud [role="alert"] { color: var(--hud-danger); font-size: var(--hud-text-label); }
+.hud-actions { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 8px; flex-wrap: wrap; }
+
+/* ---- 列表 ---- */
+.hud-row { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px; border: 0; border-bottom: 1px solid var(--hud-line); background: none; text-align: left; cursor: pointer; transition: background-color var(--hud-fast); }
+.hud-row:hover { background: var(--hud-hover); }
+.hud-row small, .hud-results small { display: block; color: var(--hud-text-muted); font-size: var(--hud-text-caption); line-height: 1.4; }
+.hud-chip { display: inline-flex; align-items: center; gap: 4px; padding: 1px 7px; border: 1px solid var(--hud-line); border-radius: var(--hud-radius); color: var(--hud-text-muted); font-size: var(--hud-text-caption); line-height: 1.5; white-space: nowrap; }
+.hud-chip--signal { border-color: var(--hud-accent); color: var(--hud-accent); }
+.hud-kbd { color: var(--hud-text-faint); font: .68rem/1 ui-monospace, Consolas, monospace; }
+
+/* ---- 内容舞台：照片、全息图、3D 场景的统一取景 ---- */
+.hud-stage { position: relative; isolation: isolate; overflow: hidden;
+  background: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--module-tint) 16%, transparent), transparent 62%), var(--hud-grid), var(--hud-bg);
+  background-size: auto, 48px 48px, 48px 48px, auto; }
+
+/* ---- 弹窗（所有模块共用） ---- */
+.ml-hud .dialog { width: min(480px, calc(100% - 24px)); background: var(--hud-surface-raised); border: 1px solid var(--hud-line-strong); border-radius: var(--hud-radius);
+  color: var(--hud-text); color-scheme: dark; box-shadow: var(--hud-shadow-float); font-family: var(--hud-font); }
+.ml-hud .dialog::before { content: ''; position: absolute; top: -1px; left: 13px; width: var(--hud-tick); height: 2px; background: var(--hud-accent); }
+.ml-hud .dialog::backdrop { background: var(--hud-scrim); }
+.ml-hud .dialog-head { align-items: center; padding: 12px 12px 12px 20px; border-color: var(--hud-line); }
+.ml-hud .dialog-head h2 { padding: 0; font-size: var(--hud-text-heading); font-weight: var(--hud-weight-heading); letter-spacing: 0; }
+.ml-hud .dialog-body { padding: 16px 20px 20px; }
+.ml-hud .dialog-body > p { color: var(--hud-text-muted); margin: 0 0 16px; }
+.ml-hud .dialog .icon-button { border-radius: var(--hud-radius); color: var(--hud-text); background: none; }
+.ml-hud .dialog .icon-button:hover { color: var(--hud-accent); background: var(--hud-hover); }
