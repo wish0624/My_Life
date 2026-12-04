@@ -63,7 +63,9 @@ try {
     const requests = [];
     page.on('request', r => requests.push(r.url()));
     await page.goto(entry);
-    await page.locator('.reactor-control').click();
+    await page.getByRole('button', { name: '唤醒 VESPER 能源核心' }).click();
+    await page.getByLabel('你的名字').fill('测试');
+    await page.getByRole('button', { name: /进入/ }).click();
     await page.getByRole('heading', { name: '模块总览' }).waitFor();
     assert.equal(await page.locator('.module-card').count(), 2);
     assert.ok(!requests.some(u => u.includes('/home-storage/wall.webp')));

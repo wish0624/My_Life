@@ -3,7 +3,8 @@ import ReactDOM from 'react-dom/client';
 import './tokens.css';
 import './styles.css';
 import { lazy, Suspense } from 'react';
-import { App } from './App';
+// 两个入口都按需加载：主线（CorePreview）不再下载归档 A/B 样张和 motion。
+const App = lazy(() => import('./App').then(m => ({ default: m.App })));
 const CorePreview = lazy(() => import('./CorePreview'));
 const path = location.pathname.replace(/\/$/, '');
 const direction = new URLSearchParams(location.search).get('direction');

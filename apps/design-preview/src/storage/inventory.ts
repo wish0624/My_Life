@@ -1,7 +1,7 @@
 import type { World } from './roomLayout';
 import { gridDepth, gridHeight, gridWidth, tools, topOfColumn } from './roomLayout';
 
-export type Item = { id: string; name: string; note: string; photo?: string; sample?: boolean };
+export type Item = { id: string; name: string; note: string; photo?: string; sample?: boolean; updatedAt?: number };
 export type Drawer = { id: string; items: Item[] };
 export type Finish = 'honey' | 'sage' | 'cherry';
 export type Cabinet = { id: string; name: string; width: number; turn: number; finish: Finish; drawers: Drawer[] };

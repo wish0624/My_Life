@@ -18,7 +18,8 @@ type Undo = { roomId: string; before: Layout; after: string };
 const toolIcon: Record<Tool, IconName> = { oak: 'floor', stone: 'stone', brick: 'wall', glass: 'window', leaf: 'plant', light: 'lantern', chest: 'cabinet', erase: 'erase' };
 const layoutOf = (room: Room): Layout => ({ world: room.world, turn: room.cabinet.turn });
 
-export default function StorageWorkspace() {
+export type StorageTarget = { roomId: string; drawerId: string; itemId?: string };
+export default function StorageWorkspace({ target, create, nonce }: { target?: StorageTarget; create?: boolean; nonce?: number }) {
   const [home, setHome] = useState<Home | null>(null);
   const [roomId, setRoomId] = useState('study');
   const [activeDrawer, setActiveDrawer] = useState<string | null>(null);
@@ -121,6 +122,21 @@ export default function StorageWorkspace() {
       setUndo(history => history.filter(entry => entry !== last)); setStatus('已撤回上一步布置 · 已存本机');
     } catch (error) { setStatus(messageOf(error)); }
   }
+
+  // 从模块总览进入时的一次性意图：全局搜索定位到目标抽屉和物品，或直接「记一件」。
+  const handled = useRef<number | undefined>(undefined);
+  useEffect(() => {
+    if (!home || !room || !drawer || !nonce || handled.current === nonce) return;
+    handled.current = nonce;
+    if (target) {
+      const goal = home.rooms.find(r => r.id === target.roomId);
+      if (goal?.cabinet.drawers.some(d => d.id === target.drawerId)) {
+        setBuildMode(false); locate({ roomId: target.roomId, drawerId: target.drawerId }, target.itemId ?? '');
+      } else setStatus('没有找到这件物品的位置，可能已被移动或删除。');
+    } else if (create) {
+      setBuildMode(false); setDialog({ type: 'item', origin: { roomId: room.id, drawerId: drawer.id } });
+    }
+  }, [home, nonce]); // eslint-disable-line react-hooks/exhaustive-deps
 
   useEffect(() => {
     if (inspecting && hit) root.current?.querySelector('.storage-item.is-hit')?.scrollIntoView({ block: 'nearest' });

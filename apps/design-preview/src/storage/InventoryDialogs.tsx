@@ -43,7 +43,7 @@ export function ItemEditor({ home, origin, item, close, save, remove }: ItemEdit
     if (!name.trim()) { setError('请输入物品名称。'); return; }
     const [roomId, drawerId] = JSON.parse(target) as [string, string];
     setBusy(true);
-    try { await save({ roomId, drawerId }, { id: item?.id ?? crypto.randomUUID(), name: name.trim(), note: note.trim(), ...(photo ? { photo } : {}) }); }
+    try { await save({ roomId, drawerId }, { id: item?.id ?? crypto.randomUUID(), name: name.trim(), note: note.trim(), ...(photo ? { photo } : {}), updatedAt: Date.now() }); }
     catch (e) { setError(messageOf(e)); setBusy(false); }
   }
   return <Modal title={item ? '编辑物品' : '添加物品'} theme="dark" onClose={close}>

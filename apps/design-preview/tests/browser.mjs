@@ -15,9 +15,9 @@ async function check(name, fn) { await fn(); results.push(name); console.log('PA
 async function noOverflow() { const d = await page.evaluate(() => ({v:innerWidth,s:document.documentElement.scrollWidth})); assert.ok(d.s <= d.v+1,JSON.stringify(d)); }
 async function closeDialog() { await page.keyboard.press('Escape'); await page.locator('dialog').waitFor({state:'detached'}); }
 try {
-  await check('Default ignition screen and dedicated A route', async () => {
+  await check('Default VESPER entry and dedicated A route', async () => {
     assert.equal((await page.goto(base+'/'))?.status(),200);
-    await page.getByRole('heading',{name:'光启核心'}).waitFor();
+    await page.getByRole('button',{name:'唤醒 VESPER 能源核心'}).waitFor();
     assert.equal((await page.goto(base+'/design-preview?direction=a',{waitUntil:'networkidle'}))?.status(),200);
     assert.equal(await page.locator('h1').count(),1);
   });
@@ -136,6 +136,8 @@ try {
   await check('All displayed local images and the selected font load after scrolling', async () => {
     for(const direction of ['a','b']){
       await page.goto(base+'/design-preview?direction='+direction);
+      // App 为懒加载：等容器挂载后，图片与字体才会真正开始请求。
+      await page.locator('.direction-'+direction).waitFor();
       for(const el of await page.locator('img').all()){await el.scrollIntoViewIfNeeded();}
       await page.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0));
       await page.evaluate(()=>document.fonts.ready);
@@ -146,6 +148,7 @@ try {
     for(const direction of ['a','b']) for(const [label,width,height] of [['desktop',1440,1000],['tablet',768,1024],['mobile',390,844]]) {
       await page.setViewportSize({width,height});
       await page.goto(base+'/design-preview?direction='+direction,{waitUntil:'networkidle'});
+      await page.locator('.direction-'+direction).waitFor();
       for(const el of await page.locator('img').all()) await el.scrollIntoViewIfNeeded();
       await page.waitForFunction(()=>[...document.images].every(i=>i.complete&&i.naturalWidth>0));
       await page.evaluate(()=>scrollTo({top:0,behavior:'instant'}));

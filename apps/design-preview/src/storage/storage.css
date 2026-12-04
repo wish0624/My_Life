@@ -61,7 +61,7 @@
   background: var(--hud-glass); color: var(--hud-text); font-size: var(--hud-text-label); pointer-events: none; box-shadow: var(--hud-shadow-float); }
 
 /* ---- 底部操作坞 ---- */
-.storage-dock { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: grid; gap: 6px; width: min(660px, calc(100% - 24px)); pointer-events: none; }
+.storage-dock { position: absolute; bottom: max(14px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%); display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; width: min(660px, calc(100% - 24px)); pointer-events: none; }
 .storage-hint { justify-self: center; max-width: 100%; padding: 4px 12px; color: var(--hud-text-muted); font-size: var(--hud-text-label); text-align: center; }
 .storage-utils { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
 .storage-utils > div { display: flex; padding: 2px; }
@@ -102,6 +102,9 @@
   .home-storage .storage-overview-button { padding: 4px 10px; gap: 4px; }
   .storage-results { min-width: min(265px, calc(100vw - 25px)); }
   .storage-dock { bottom: max(10px, env(safe-area-inset-bottom)); width: calc(100% - 16px); gap: 5px; }
+  .storage-utils { flex-wrap: wrap; gap: 4px; }
+  .storage-utils .hud-btn--sm { padding-inline: 8px; gap: 5px; }
+  .storage-utils .hud-btn--sm.hud-btn--icon { width: 34px; padding: 0; }
   .storage-palette { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 3px; padding: 4px; }
   .storage-palette button { flex-direction: row; height: 42px; font-size: .78rem; }
   .storage-palette kbd { display: none; }

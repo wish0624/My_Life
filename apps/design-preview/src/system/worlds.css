@@ -1,0 +1,84 @@
+/*
+ * 模块世界（World）层：在共享的 HUD 组件之上，按模块切换背景与色温。
+ * - deep-space：我的衣橱 / 入口 / 总览。深空星场 + 冷青光，面板半透明。
+ * - cozy：我的收纳箱。黄昏暖光 + 木质顶栏 + 羊皮纸面板（星露谷 / 动森的温暖感）。
+ * 组件结构、交互规则、字体不变；只覆盖 --hud-* 语义 Token。文字对比度 ≥ 4.5:1。
+ */
+.ml-hud { --hud-scheme: dark; --hud-danger-soft: #3a2422; --hud-primary-ring: #18363a;
+  --hud-stage: radial-gradient(ellipse at 50% 58%, color-mix(in srgb, var(--module-tint) 16%, transparent), transparent 62%), var(--hud-grid), var(--hud-bg); }
+
+/* ---- 背景画布 ---- */
+.world-backdrop { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: var(--world-sky); transition: opacity .6s; }
+.world-backdrop canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+.world-nebula { position: absolute; inset: -10%; background: var(--world-nebula); will-change: transform; animation: nebula-drift 60s ease-in-out infinite alternate; }
+.core-preview:is([data-screen="wardrobe"], [data-screen="storage"]) .world-nebula { animation: none; will-change: auto; }
+@keyframes nebula-drift { to { transform: translate3d(-2%, 1.5%, 0) scale(1.04); } }
+
+/* ---- 深空 ---- */
+.ml-hud[data-world="deep-space"] {
+  --world-sky: radial-gradient(ellipse at 50% 120%, #0b1a24 0%, #04080d 55%, #010204 100%);
+  --world-nebula: radial-gradient(ellipse 40% 30% at 22% 30%, rgb(56 140 160 / .16), transparent 70%),
+    radial-gradient(ellipse 34% 26% at 78% 68%, rgb(255 176 94 / .07), transparent 70%),
+    radial-gradient(ellipse 50% 40% at 60% 20%, rgb(90 120 170 / .08), transparent 70%);
+  --hud-bg: #03070b;
+  --hud-bar: linear-gradient(105deg, rgb(10 18 24 / .78), rgb(6 12 17 / .7));
+  --hud-surface: linear-gradient(130deg, rgb(30 45 54 / .78), rgb(14 24 31 / .84) 65%, rgb(22 34 42 / .8));
+  --hud-surface-flat: rgb(14 25 32 / .86);
+  --hud-glass: rgb(7 14 19 / .78);
+}
+.ml-hud[data-world="deep-space"] .hud-panel { backdrop-filter: blur(8px) saturate(1.1); -webkit-backdrop-filter: blur(8px) saturate(1.1); }
+
+/* ---- 暖色田园 ---- */
+.ml-hud[data-world="cozy"] {
+  --world-sky: linear-gradient(180deg, #ffdca6 0%, #f9b984 34%, #e48d72 62%, #9b6a86 100%);
+  --world-nebula: radial-gradient(circle at 78% 18%, rgb(255 244 210 / .85), rgb(255 220 150 / .35) 10%, transparent 26%),
+    radial-gradient(ellipse 60% 20% at 30% 30%, rgb(255 255 255 / .28), transparent 70%),
+    radial-gradient(ellipse 50% 16% at 70% 44%, rgb(255 236 214 / .22), transparent 70%);
+  --hud-scheme: light;
+  --hud-bg: #f3dfbd;
+  --hud-bar: linear-gradient(180deg, #74492b, #5b3820);
+  --hud-surface: linear-gradient(160deg, #fdf3de, #f4e3c2);
+  --hud-surface-flat: #f7e9cc;
+  --hud-surface-raised: #fcf2dd;
+  --hud-glass: rgb(252 242 221 / .94);
+  --hud-field: #fffaf0;
+  --hud-hover: #f0dcb4;
+  --hud-selected: #f5e6c6;
+  --hud-media: radial-gradient(ellipse at center, #fbefd6, #efd8ae 80%);
+  --hud-scrim: rgb(52 30 14 / .5);
+  --hud-line: #dcc195;
+  --hud-line-strong: #bf9663;
+  --hud-line-control: #9a7148;
+  --hud-text: #3f2b1c;
+  --hud-text-strong: #2b1b0f;
+  --hud-text-muted: #684e37;
+  --hud-text-faint: #7a5d42;
+  --hud-accent: #22665a;
+  --hud-accent-soft: rgb(34 102 90 / .14);
+  --hud-energy: #a8531d;
+  --hud-energy-gradient: linear-gradient(115deg, #f7b56c, #e7843d);
+  --hud-energy-fg: #2b1606;
+  --hud-danger: #a8402b;
+  --hud-danger-soft: #f6d6c9;
+  --hud-success: #2f6b39;
+  --hud-primary-ring: #fff3d6;
+  --hud-radius: 8px;
+  --hud-radius-field: 6px;
+  --hud-shadow-panel: 0 2px 0 #bf9663, 0 10px 24px rgb(70 40 18 / .22);
+  --hud-shadow-float: 0 3px 0 rgb(150 105 60 / .45), 0 10px 24px rgb(70 40 18 / .25);
+  --hud-grid: linear-gradient(transparent, transparent);
+  --hud-stage: transparent;
+  --module-tint: #e7843d;
+  color-scheme: light;
+}
+/* 木质顶栏与底部导航：文字反白，当前项用深木凹槽保证对比度 */
+.ml-hud[data-world="cozy"] :is(.hud-header, .hud-tabbar) { --hud-text: #fbefd6; --hud-text-strong: #fff7e6; --hud-text-muted: #f0d8b4; --hud-line: #8d603c; --hud-line-strong: #a87a52;
+  --hud-hover: #7d5232; --hud-accent: #ffd27a; --hud-accent-soft: #462a16; color: var(--hud-text); }
+.ml-hud[data-world="cozy"] .hud-header { box-shadow: 0 3px 0 #3e2513, 0 6px 14px rgb(40 20 8 / .35); }
+.ml-hud[data-world="cozy"] .hud-tabbar { box-shadow: 0 -2px 0 #3e2513, 0 -6px 14px rgb(40 20 8 / .28); }
+.ml-hud[data-world="cozy"] .hud-panel::before, .ml-hud[data-world="cozy"] .dialog::before { border-radius: 2px; }
+.ml-hud[data-world="cozy"] .hud-glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
+.ml-hud[data-world="cozy"] .hud-chip { background: #fffaf0; }
+
+@media (prefers-reduced-motion: reduce) { .world-nebula { animation: none; } }
+.core-preview[data-reduced-motion="true"] .world-nebula { animation: none; }

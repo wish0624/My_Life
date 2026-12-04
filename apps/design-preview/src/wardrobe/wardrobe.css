@@ -1,0 +1,126 @@
+/* 我的衣橱：布局。颜色/字体/控件全部来自 system/hud.css 与 system/worlds.css。 */
+.wardrobe-module { display: grid; grid-template-rows: auto minmax(0, 1fr); gap: clamp(10px, 2dvh, 20px); min-height: 0; height: 100%; }
+.wardrobe-bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; border-bottom: 1px solid var(--hud-line); }
+.wardrobe-bar .hud-seg > a { padding-inline: clamp(10px, 1.6vw, 20px); font-size: var(--hud-text-body); }
+.wardrobe-context { display: flex; gap: 6px; }
+.wardrobe-context a.hud-chip:hover { color: var(--hud-accent); border-color: var(--hud-accent); }
+
+.wd-toolbar { gap: 10px; overflow: visible; }
+.wd-filters { overflow-x: auto; scrollbar-width: none; min-width: 0; flex: 1 1 auto; }
+.wd-filters::-webkit-scrollbar { display: none; }
+.wd-filters > button { flex: none; }
+.wd-search { display: flex; align-items: center; gap: 6px; width: min(240px, 32%); min-height: 34px; padding: 0 10px; border: 1px solid var(--hud-line-strong); border-radius: var(--hud-radius-field);
+  background: var(--hud-field); color: var(--hud-text-faint); }
+.wd-search:focus-within { border-color: var(--hud-accent); }
+.ml-hud .wd-search input[type=search] { flex: 1; width: auto; min-width: 0; min-height: 32px; padding: 0; border: 0; border-radius: 0; outline: 0; background: none; color: var(--hud-text); font-size: var(--hud-text-label); }
+.wd-search input::placeholder { color: var(--hud-text-faint); }
+.wd-add { flex: none; }
+
+.wd-grid { list-style: none; margin: 0; padding: 12px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(168px, 44%), 1fr)); gap: 12px; align-content: start; overflow: auto; min-height: 0; }
+.wd-card { position: relative; animation: wd-in .32s var(--hud-ease) both; }
+.wd-card:nth-child(n+2) { animation-delay: 30ms; } .wd-card:nth-child(n+4) { animation-delay: 60ms; } .wd-card:nth-child(n+8) { animation-delay: 90ms; }
+@keyframes wd-in { from { opacity: 0; transform: translateY(6px); } }
+.wd-card-main { display: grid; width: 100%; padding: 0; border: 1px solid var(--hud-line); border-radius: var(--hud-radius); background: var(--hud-surface-flat); text-align: left; cursor: pointer;
+  transition: border-color var(--hud-fast), transform var(--hud-fast); }
+.wd-card-main:hover { border-color: var(--hud-accent); transform: translateY(-2px); }
+.wd-thumb { display: block; aspect-ratio: 3 / 4; background: var(--hud-media); overflow: hidden; }
+.wd-thumb img { width: 100%; height: 100%; object-fit: contain; transition: transform .4s var(--hud-ease); }
+.wd-card-main:hover .wd-thumb img { transform: scale(1.04); }
+.wd-card-meta { display: grid; gap: 2px; padding: 8px 44px 9px 10px; min-width: 0; }
+.wd-card-meta b { font-weight: 600; font-size: var(--hud-text-label); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-card-meta small { color: var(--hud-text-muted); font-size: var(--hud-text-caption); }
+.wd-fav { position: absolute; right: 0; bottom: 0; }
+.wd-badge { position: absolute; top: 6px; left: 6px; display: grid; place-items: center; width: 22px; height: 22px; border: 1px solid var(--hud-accent); background: var(--hud-glass); color: var(--hud-accent); border-radius: var(--hud-radius); }
+.wd-footnote { display: flex; align-items: center; justify-content: flex-end; gap: 8px; padding: 2px 8px; border-top: 1px solid var(--hud-line); color: var(--hud-text-faint); font-size: var(--hud-text-caption); }
+.panel-closet { grid-template-rows: auto minmax(0, 1fr) auto; }
+
+.favorite svg { fill: transparent; stroke: currentColor; stroke-width: 1.65; stroke-linejoin: round; transition: fill var(--hud-fast); }
+.favorite[aria-pressed="true"] { color: var(--hud-energy); }
+.hud-btn--secondary.favorite[aria-pressed="true"] { border-color: var(--hud-energy); }
+.favorite[aria-pressed="true"] svg { fill: currentColor; animation: mark-favorite .33s ease-out; }
+@keyframes mark-favorite { 45% { transform: scale(1.2) rotate(-9deg); } }
+
+/* 详情 */
+.wd-detail { display: grid; grid-template-columns: minmax(0, 1.1fr) minmax(0, 1fr); gap: 18px; }
+.wd-detail-media { height: min(56dvh, 460px); }
+.wd-detail-media img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.wd-detail-info { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.wd-facts { display: grid; gap: 8px; margin: 0; }
+.wd-facts div { display: grid; grid-template-columns: 48px 1fr; gap: 8px; align-items: baseline; }
+.wd-facts dt { color: var(--hud-text-faint); font-size: var(--hud-text-caption); }
+.wd-facts dd { margin: 0; }
+.wd-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+.wd-note { margin: 0; color: var(--hud-text-muted); white-space: pre-wrap; }
+.wd-detail-actions { display: flex; flex-wrap: wrap; gap: 8px; }
+.wd-delete:hover { color: var(--hud-danger); }
+
+/* 编辑 */
+.wd-editor { gap: 14px; }
+.wd-drop { position: relative; display: grid; place-items: center; height: 180px; border: 1px dashed var(--hud-line-control); border-radius: var(--hud-radius); background: var(--hud-media);
+  color: var(--hud-text-muted); cursor: pointer; overflow: hidden; transition: border-color var(--hud-fast), background-color var(--hud-fast); }
+.wd-drop:hover, .wd-drop.is-over, .wd-drop:focus-within { border-color: var(--hud-accent); }
+.wd-drop.is-over { background: var(--hud-accent-soft); }
+.wd-drop img { width: 100%; height: 100%; object-fit: contain; }
+.wd-drop-hint { display: grid; justify-items: center; gap: 6px; font-size: var(--hud-text-label); }
+.wd-drop input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.wd-editor-fields { display: grid; gap: 10px; }
+.wd-row2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.wd-seasons { display: flex; flex-wrap: wrap; gap: 6px 14px; margin: 0; padding: 0; border: 0; color: var(--hud-text-muted); font-size: var(--hud-text-label); }
+.wd-seasons legend { padding: 0; margin-bottom: 6px; }
+.hud-form .wd-check { display: inline-flex; grid-auto-flow: column; align-items: center; gap: 6px; min-height: 32px; color: var(--hud-text); cursor: pointer; }
+.wd-check input { accent-color: var(--hud-accent); width: 16px; height: 16px; }
+
+/* 形象 */
+.wd-upload { position: relative; overflow: hidden; }
+.wd-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
+.wd-upload.is-busy { opacity: .6; }
+.wd-avatar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 12px; min-height: 0; padding: 8px; }
+.wd-avatar .work-media { min-height: 0; }
+.wd-avatar-side { display: grid; align-content: start; gap: 14px; min-width: 0; }
+.wd-avatar-side h2 { display: flex; align-items: center; gap: 8px; margin: 0; font-size: var(--hud-text-title); font-weight: var(--hud-weight-heading); }
+.wd-avatar-list { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(64px, 1fr)); gap: 8px; }
+.wd-avatar-list button { display: block; width: 100%; aspect-ratio: 3 / 4; padding: 0; border: 1px solid var(--hud-line); border-radius: var(--hud-radius); background: var(--hud-media); overflow: hidden; cursor: pointer; }
+.wd-avatar-list button[aria-pressed="true"] { border-color: var(--hud-accent); box-shadow: 0 0 0 1px var(--hud-accent); }
+.wd-avatar-list img { width: 100%; height: 100%; object-fit: cover; }
+.wd-avatar-side .dock-actions { flex-wrap: wrap; }
+
+/* 穿搭 */
+.wd-outfit { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr); gap: 12px; min-height: 0; padding: 8px; }
+.wd-outfit .outfit-board { min-height: 0; }
+.outfit-board { display: grid; gap: 0; grid-template-columns: minmax(0, 1fr) minmax(0, 0fr); transition: grid-template-columns .35s, gap .35s; }
+.outfit-board.is-paired { grid-template-columns: minmax(0, 1.4fr) minmax(0, 1fr); gap: 8px; }
+.wd-board-items { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; grid-auto-rows: minmax(0, 1fr); min-height: 0; overflow: auto; }
+.wd-board-items li { min-height: 110px; }
+.wd-board-items button { position: absolute; top: 4px; right: 4px; background: var(--hud-glass); }
+.paired-garment img { animation: pair-in .35s ease-out; } @keyframes pair-in { from { opacity: 0; transform: translateX(11px); } }
+.wd-picker { display: grid; align-content: start; gap: 12px; min-height: 0; overflow: auto; }
+.wd-picker .work-dock { padding: 0; }
+.wd-strip { list-style: none; margin: 0; padding: 0 0 4px; display: grid; grid-auto-flow: column; grid-auto-columns: 96px; gap: 8px; overflow-x: auto; }
+.wd-strip button { display: grid; width: 100%; padding: 0; border: 1px solid var(--hud-line); border-radius: var(--hud-radius); background: var(--hud-surface-flat); cursor: pointer; text-align: left; }
+.wd-strip button[aria-pressed="true"] { border-color: var(--hud-accent); box-shadow: 0 0 0 1px var(--hud-accent); }
+.wd-strip img { width: 100%; aspect-ratio: 1; object-fit: contain; background: var(--hud-media); }
+.wd-strip span { padding: 4px 6px; font-size: var(--hud-text-caption); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.wd-saved ul { list-style: none; margin: 6px 0 0; padding: 0; }
+.wd-saved-open { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto; column-gap: 10px; flex: 1; min-width: 0; padding: 0; border: 0; background: none; text-align: left; cursor: pointer; }
+.wd-saved-open b { font-weight: 600; font-size: var(--hud-text-label); }
+.wd-saved-thumbs { grid-row: span 2; display: flex; }
+.wd-saved-thumbs img { width: 32px; height: 40px; object-fit: contain; background: var(--hud-media); border: 1px solid var(--hud-line); }
+.wd-saved-thumbs img + img { margin-left: -10px; }
+.wd-muted { color: var(--hud-text-muted); font-size: var(--hud-text-label); }
+.wd-muted a { color: var(--hud-accent); text-decoration: underline; }
+
+@media (max-width: 860px) {
+  .wd-detail, .wd-outfit { grid-template-columns: 1fr; }
+  .wd-detail-media { height: 38dvh; }
+  .wd-outfit { overflow: auto; } .wd-outfit .outfit-board { height: 44dvh; }
+  .wd-avatar { grid-template-columns: 1fr; grid-template-rows: minmax(0, 1fr) auto; }
+}
+@media (max-width: 720px) {
+  .wardrobe-context { display: none; }
+  .wd-toolbar { flex-wrap: wrap; padding-block: 6px; }
+  .wd-filters { order: 3; flex-basis: 100%; }
+  .wd-search { flex: 1; width: auto; min-height: 40px; }
+  .wd-add { min-height: 40px; }
+  .wd-grid { padding: 8px; gap: 8px; }
+  .wd-row2 { grid-template-columns: 1fr; }
+}
