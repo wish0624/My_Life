@@ -830,11 +830,13 @@ function ItemCard({ item, isHit, onOpen, onQty }: { item: Item; isHit: boolean; 
   const qty = item.quantity ?? 1;
   return <div className={'storage-item storage-item-card' + (isHit ? ' is-hit' : '')}>
     <button type="button" className="storage-item-main" onClick={onOpen}>
-      {item.photo ? (
-        <img src={item.photo} alt="" className="storage-thumb" />
-      ) : (
-        <span className="storage-thumb" aria-hidden="true">{item.name.slice(0, 1)}</span>
-      )}
+      <div className="storage-item-media">
+        {item.photo ? (
+          <img src={item.photo} alt="" className="storage-thumb" decoding="sync" />
+        ) : (
+          <span className="storage-thumb storage-thumb--letter" aria-hidden="true">{item.name.slice(0, 1)}</span>
+        )}
+      </div>
       <span className="storage-item-text">
         <b>{item.name}</b>
         {item.note && <small>{item.note}</small>}

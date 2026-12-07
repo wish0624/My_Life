@@ -50,9 +50,9 @@ export function ArcReactor({ label = 'VESPER' }: { label?: string }) {
 }
 
 /**
- * 入口：1:1 复刻 World Labs Atlas 两段式沉浸体验——
+ * 入口：1:1 对齐 World Labs Atlas 两段式沉浸体验——
  * 第一段：居中 224×224 双轨圆形入口包裹纳米光弧环 VESPER 核心；
- * 第二段：轻触核心后核心淡出，写实人文与自然奇观 MP4 背景流转显现，430px 无模糊高光半透明卡片居中浮现。
+ * 第二段：核心淡出，WebGL 3D 深度与 6 万高斯粒子流转世界 MP4 显现，居中 430px 无模糊高光半透明卡片精确还原 Atlas 比例与留白。
  * 当前为本机档案，不做身份验证（不是安全措施）。
  */
 export function VesperEntry({ reduced, onEnter, onWarp }: { reduced: boolean; onEnter: () => void; onWarp: (on: boolean) => void }) {
@@ -90,6 +90,11 @@ export function VesperEntry({ reduced, onEnter, onWarp }: { reduced: boolean; on
       const p = { name: name.trim() || '我', createdAt: Date.now() };
       saveProfile(p); setProfile(p);
     }
+    setStage('warp');
+  }
+  function quickGuestEnter() {
+    const p = { name: 'Vesper', createdAt: Date.now() };
+    saveProfile(p); setProfile(p);
     setStage('warp');
   }
   function backToGate() {
@@ -132,14 +137,19 @@ export function VesperEntry({ reduced, onEnter, onWarp }: { reduced: boolean; on
           <div><b>{profile.name}</b><small>本机档案</small></div>
           <button type="button" className="entry-switch" onClick={() => { saveProfile(null); setProfile(null); setName(''); requestAnimationFrame(() => field.current?.focus()); }}>切换</button>
         </div>
-      </> : <label className="entry-field">怎么称呼你
-        <input ref={field} value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder="你的名字" autoComplete="nickname" aria-label="你的名字" />
-      </label>}
-      <button ref={submit} type="submit" className="entry-submit">进入 <span aria-hidden="true">▸</span></button>
-      <div className="entry-card-foot">
-        <p className="entry-note">资料只保存在这台设备上 · 暂未启用账户验证</p>
-        <button type="button" className="entry-back" onClick={backToGate}>返回核心</button>
-      </div>
+        <button ref={submit} type="submit" className="entry-submit">进入 <span aria-hidden="true">▸</span></button>
+      </> : <>
+        <button type="button" className="entry-quick" onClick={quickGuestEnter}>
+          <span className="entry-quick-mark" aria-hidden="true">V</span>
+          <span>使用本机默认档案继续</span>
+        </button>
+        <div className="entry-divider" aria-hidden="true"><span>或</span></div>
+        <label className="entry-field">怎么称呼你
+          <input ref={field} value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder="你的名字" autoComplete="nickname" aria-label="你的名字" />
+        </label>
+        <button ref={submit} type="submit" className="entry-submit">进入 <span aria-hidden="true">▸</span></button>
+      </>}
+      <p className="entry-note">资料只保存在这台设备上 · 暂未启用账户验证</p>
     </form>
   </section>;
 }

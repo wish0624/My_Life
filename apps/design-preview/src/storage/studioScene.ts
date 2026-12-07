@@ -1,12 +1,12 @@
 import * as THREE from 'three';
 import type { Finish, Furniture, FurnitureKind } from './inventory';
 
-export const STUDIO_W = 9.2;
+export const STUDIO_W = 8.4;
 export const STUDIO_D = 7.4;
-const WALL_H = 3.55;
-const HOME_TARGET = new THREE.Vector3(STUDIO_W * 0.5, 1.32, STUDIO_D * 0.5);
-const HOME_YAW = 0.68;
-const HOME_PITCH = 0.54;
+const WALL_H = 3.85;
+const HOME_TARGET = new THREE.Vector3(STUDIO_W * 0.48, 1.38, STUDIO_D * 0.48);
+const HOME_YAW = 0.72;
+const HOME_PITCH = 0.56;
 
 export type AnchorProjection = { id: string; x: number; y: number; visible: boolean };
 
@@ -37,60 +37,108 @@ export type StudioScene = {
 };
 
 const FINISH_PALETTE: Record<Finish, { base: string; grain: string; edge: string; rough: number }> = {
-  oak: { base: '#d9bc94', grain: '#c49f71', edge: '#b89265', rough: 0.68 },
-  walnut: { base: '#8b6345', grain: '#6d4a31', edge: '#5b3c26', rough: 0.62 },
-  linen: { base: '#e5ddd0', grain: '#d4c9b8', edge: '#c6b8a4', rough: 0.86 },
-  sage: { base: '#93a99c', grain: '#7e9487', edge: '#6f8578', rough: 0.72 },
-  honey: { base: '#d9bc94', grain: '#c49f71', edge: '#b89265', rough: 0.68 },
-  cherry: { base: '#8b6345', grain: '#6d4a31', edge: '#5b3c26', rough: 0.62 },
+  oak: { base: '#be915e', grain: '#966638', edge: '#885b30', rough: 0.52 },
+  walnut: { base: '#694228', grain: '#482b17', edge: '#3d2312', rough: 0.42 },
+  linen: { base: '#e2d9cb', grain: '#cbbda8', edge: '#b6a58e', rough: 0.84 },
+  sage: { base: '#879d8f', grain: '#6e8677', edge: '#5c7365', rough: 0.64 },
+  honey: { base: '#be915e', grain: '#966638', edge: '#885b30', rough: 0.52 },
+  cherry: { base: '#694228', grain: '#482b17', edge: '#3d2312', rough: 0.42 },
 };
 
 function makeWoodTexture(base: string, grain: string, planks = false): THREE.CanvasTexture {
   const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
+  c.width = 512;
+  c.height = 512;
   const g = c.getContext('2d')!;
   g.fillStyle = base;
-  g.fillRect(0, 0, 256, 256);
+  g.fillRect(0, 0, 512, 512);
 
   if (planks) {
-    const rows = 8;
-    const h = 256 / rows;
+    const rows = 10;
+    const h = 512 / rows;
     for (let r = 0; r < rows; r++) {
-      const shade = (r % 3 - 1) * 5;
-      g.fillStyle = shade >= 0 ? `rgba(255,248,236,${shade * 0.015})` : `rgba(85,55,30,${-shade * 0.014})`;
-      g.fillRect(0, r * h, 256, h);
-      g.strokeStyle = 'rgba(110, 82, 52, 0.16)';
-      g.lineWidth = 1;
+      const tone = ((r * 37) % 5) - 2;
+      g.fillStyle = tone >= 0 ? `rgba(255,244,224,${tone * 0.03})` : `rgba(74,44,18,${-tone * 0.032})`;
+      g.fillRect(0, r * h, 512, h);
+      g.strokeStyle = 'rgba(72, 44, 20, 0.28)';
+      g.lineWidth = 1.6;
       g.beginPath();
       g.moveTo(0, r * h + 0.5);
-      g.lineTo(256, r * h + 0.5);
+      g.lineTo(512, r * h + 0.5);
       g.stroke();
-      const joint = ((r * 83 + 41) % 210) + 22;
-      g.beginPath();
-      g.moveTo(joint, r * h);
-      g.lineTo(joint, (r + 1) * h);
-      g.stroke();
+      const j1 = ((r * 167 + 90) % 410) + 45;
+      g.beginPath(); g.moveTo(j1, r * h); g.lineTo(j1, (r + 1) * h); g.stroke();
     }
   }
 
   g.strokeStyle = grain;
-  g.globalAlpha = 0.22;
-  for (let i = 0; i < 42; i++) {
-    const y = (i / 42) * 256;
-    g.lineWidth = 0.8 + (i % 3) * 0.5;
+  g.globalAlpha = 0.26;
+  for (let i = 0; i < 64; i++) {
+    const y = (i / 64) * 512;
+    g.lineWidth = 1.0 + (i % 3) * 0.7;
     g.beginPath();
     g.moveTo(0, y);
-    g.bezierCurveTo(85, y + Math.sin(i * 1.4) * 3, 170, y - Math.cos(i * 1.1) * 3, 256, y);
+    g.bezierCurveTo(170, y + Math.sin(i * 1.3) * 5, 340, y - Math.cos(i * 1.1) * 5, 512, y);
     g.stroke();
   }
   g.globalAlpha = 1;
+
+  if (planks) {
+    // Baked soft warm corner ambient occlusion along back (top) and left edges
+    const aoLeft = g.createLinearGradient(0, 0, 110, 0);
+    aoLeft.addColorStop(0, 'rgba(66, 40, 18, 0.24)');
+    aoLeft.addColorStop(1, 'rgba(66, 40, 18, 0)');
+    g.fillStyle = aoLeft;
+    g.fillRect(0, 0, 512, 512);
+    const aoTop = g.createLinearGradient(0, 0, 0, 110);
+    aoTop.addColorStop(0, 'rgba(66, 40, 18, 0.22)');
+    aoTop.addColorStop(1, 'rgba(66, 40, 18, 0)');
+    g.fillStyle = aoTop;
+    g.fillRect(0, 0, 512, 512);
+    // Warm sunlight glow pool falling from left window
+    const sunPool = g.createRadialGradient(170, 210, 18, 220, 250, 220);
+    sunPool.addColorStop(0, 'rgba(255, 246, 220, 0.34)');
+    sunPool.addColorStop(0.55, 'rgba(255, 232, 188, 0.14)');
+    sunPool.addColorStop(1, 'rgba(255, 232, 188, 0)');
+    g.fillStyle = sunPool;
+    g.fillRect(0, 0, 512, 512);
+  }
 
   const tex = new THREE.CanvasTexture(c);
   tex.colorSpace = THREE.SRGBColorSpace;
   tex.wrapS = THREE.RepeatWrapping;
   tex.wrapT = THREE.RepeatWrapping;
-  if (planks) tex.repeat.set(3.2, 2.6);
+  if (!planks) tex.repeat.set(1.2, 1.2);
+  return tex;
+}
+
+function makeWallTexture(cornerOnLeft: boolean): THREE.CanvasTexture {
+  const c = document.createElement('canvas');
+  c.width = 256;
+  c.height = 256;
+  const g = c.getContext('2d')!;
+  const bg = g.createLinearGradient(0, 0, 0, 256);
+  bg.addColorStop(0, '#f4ebdc');
+  bg.addColorStop(0.7, '#ebd9c1');
+  bg.addColorStop(1, '#dec6a8');
+  g.fillStyle = bg;
+  g.fillRect(0, 0, 256, 256);
+  // Subtle warm corner AO gradient where the two walls meet
+  const corner = cornerOnLeft
+    ? g.createLinearGradient(0, 0, 100, 0)
+    : g.createLinearGradient(256, 0, 156, 0);
+  corner.addColorStop(0, 'rgba(92, 62, 34, 0.24)');
+  corner.addColorStop(1, 'rgba(92, 62, 34, 0)');
+  g.fillStyle = corner;
+  g.fillRect(0, 0, 256, 256);
+  // Subtle floor baseboard AO
+  const bot = g.createLinearGradient(0, 256, 0, 210);
+  bot.addColorStop(0, 'rgba(84, 54, 28, 0.20)');
+  bot.addColorStop(1, 'rgba(84, 54, 28, 0)');
+  g.fillStyle = bot;
+  g.fillRect(0, 0, 256, 256);
+  const tex = new THREE.CanvasTexture(c);
+  tex.colorSpace = THREE.SRGBColorSpace;
   return tex;
 }
 
@@ -101,11 +149,11 @@ function makePegboardTexture(base: string): THREE.CanvasTexture {
   const g = c.getContext('2d')!;
   g.fillStyle = base;
   g.fillRect(0, 0, 256, 256);
-  g.fillStyle = 'rgba(72, 50, 32, 0.42)';
-  for (let y = 18; y < 244; y += 22) {
-    for (let x = 18; x < 244; x += 22) {
+  g.fillStyle = 'rgba(66, 42, 22, 0.52)';
+  for (let y = 16; y < 246; y += 18) {
+    for (let x = 16; x < 246; x += 18) {
       g.beginPath();
-      g.arc(x, y, 3.2, 0, Math.PI * 2);
+      g.arc(x, y, 2.7, 0, Math.PI * 2);
       g.fill();
     }
   }
@@ -114,34 +162,32 @@ function makePegboardTexture(base: string): THREE.CanvasTexture {
   return tex;
 }
 
-function makeRugTexture(): THREE.CanvasTexture {
-  const c = document.createElement('canvas');
-  c.width = 256;
-  c.height = 256;
-  const g = c.getContext('2d')!;
-  g.fillStyle = '#ece3d5';
-  g.fillRect(0, 0, 256, 256);
-  g.strokeStyle = 'rgba(155, 138, 114, 0.16)';
-  g.lineWidth = 1;
-  for (let i = 0; i < 256; i += 4) {
-    g.beginPath(); g.moveTo(0, i); g.lineTo(256, i); g.stroke();
-    g.beginPath(); g.moveTo(i, 0); g.lineTo(i, 256); g.stroke();
-  }
-  g.strokeStyle = 'rgba(164, 146, 122, 0.35)';
-  g.lineWidth = 6;
-  g.strokeRect(10, 10, 236, 236);
-  const tex = new THREE.CanvasTexture(c);
-  tex.colorSpace = THREE.SRGBColorSpace;
-  return tex;
+function makeStudioEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
+  const pmrem = new THREE.PMREMGenerator(renderer);
+  const envScene = new THREE.Scene();
+  envScene.background = new THREE.Color('#eadcc8');
+  const warmTop = new THREE.Mesh(new THREE.PlaneGeometry(14, 14), new THREE.MeshBasicMaterial({ color: '#fff8ec', side: THREE.DoubleSide }));
+  warmTop.position.set(0, 6, 0); warmTop.rotation.x = Math.PI / 2;
+  const sunBox = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: '#fff1d2', side: THREE.DoubleSide }));
+  sunBox.position.set(-6, 3, 2); sunBox.lookAt(0, 1, 0);
+  const fillBox = new THREE.Mesh(new THREE.PlaneGeometry(8, 8), new THREE.MeshBasicMaterial({ color: '#e4d6c4', side: THREE.DoubleSide }));
+  fillBox.position.set(6, 2, -4); fillBox.lookAt(0, 1, 0);
+  envScene.add(warmTop, sunBox, fillBox);
+  const rt = pmrem.fromScene(envScene, 0.04);
+  pmrem.dispose();
+  warmTop.geometry.dispose(); (warmTop.material as THREE.Material).dispose();
+  sunBox.geometry.dispose(); (sunBox.material as THREE.Material).dispose();
+  fillBox.geometry.dispose(); (fillBox.material as THREE.Material).dispose();
+  return rt.texture;
 }
 
 function furnitureFootprint(kind: FurnitureKind): [number, number, number] {
   switch (kind) {
-    case 'bookcase': return [1.72, 2.28, 0.56];
-    case 'sideboard': return [1.86, 1.12, 0.68];
-    case 'pegboard': return [1.46, 1.72, 0.28];
-    case 'cart': return [0.96, 0.94, 0.62];
-    case 'trunk': return [1.38, 0.64, 0.72];
+    case 'bookcase': return [1.80, 2.62, 0.58];
+    case 'sideboard': return [2.56, 1.08, 0.72];
+    case 'pegboard': return [1.92, 1.18, 0.14];
+    case 'cart': return [0.96, 1.04, 0.64];
+    case 'trunk': return [1.44, 0.66, 0.74];
   }
 }
 
@@ -156,46 +202,56 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.06;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
+  const envTex = makeStudioEnv(renderer);
+  scene.environment = envTex;
+
   const camera = new THREE.OrthographicCamera(-6, 6, 4.5, -4.5, 0.1, 120);
   const raycaster = new THREE.Raycaster();
 
-  // ---- Warm Architectural Lighting ----
-  const hemi = new THREE.HemisphereLight(0xfffaf2, 0xcab89e, 1.12);
+  // ---- Rich Warm Sunlit Studio Lighting (matching storage_ref_1!) ----
+  const hemi = new THREE.HemisphereLight(0xfff6e6, 0x9b7952, 0.72);
   scene.add(hemi);
 
-  const sun = new THREE.DirectionalLight(0xfff1dc, 1.38);
-  sun.position.set(11, 16, 9);
+  const sun = new THREE.DirectionalLight(0xffe7c2, 2.25);
+  sun.position.set(-7.5, 11.5, 6.2);
   sun.castShadow = true;
   sun.shadow.mapSize.set(1024, 1024);
   sun.shadow.camera.near = 2;
-  sun.shadow.camera.far = 36;
+  sun.shadow.camera.far = 32;
   sun.shadow.camera.left = -8.5;
   sun.shadow.camera.right = 8.5;
   sun.shadow.camera.top = 8.5;
   sun.shadow.camera.bottom = -8.5;
-  sun.shadow.bias = -0.0005;
+  sun.shadow.bias = -0.0004;
+  sun.shadow.radius = 3;
   scene.add(sun);
 
-  const fill = new THREE.DirectionalLight(0xdbe8ef, 0.34);
-  fill.position.set(-8, 6, -6);
-  scene.add(fill);
+  const rim = new THREE.DirectionalLight(0xfff1dc, 0.38);
+  rim.position.set(10, 9, 8);
+  scene.add(rim);
+
+  // Dynamic warm interior PointLight that ignites inside an open drawer/shelf!
+  const drawerLight = new THREE.PointLight(0xffc978, 0, 2.8, 1.8);
+  scene.add(drawerLight);
 
   // ---- Shared Cached Textures & Materials ----
-  const textures: THREE.Texture[] = [];
+  const textures: THREE.Texture[] = [envTex];
   const materials: THREE.Material[] = [];
   const geometries: THREE.BufferGeometry[] = [];
   const trackMat = <T extends THREE.Material>(m: T) => { materials.push(m); return m; };
   const trackGeo = <T extends THREE.BufferGeometry>(g: T) => { geometries.push(g); return g; };
 
-  const floorTex = makeWoodTexture('#dfcaa9', '#b8966b', true);
-  textures.push(floorTex);
-  const rugTex = makeRugTexture();
-  textures.push(rugTex);
+  const floorTex = makeWoodTexture('#bc8d58', '#8d5d30', true);
+  const backWallTex = makeWallTexture(true);
+  const leftWallTex = makeWallTexture(false);
+  textures.push(floorTex, backWallTex, leftWallTex);
 
   const finishMats = new Map<Finish, THREE.MeshStandardMaterial>();
   const finishEdgeMats = new Map<Finish, THREE.MeshStandardMaterial>();
@@ -204,133 +260,110 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     const p = FINISH_PALETTE[key];
     const tex = makeWoodTexture(p.base, p.grain, false);
     textures.push(tex);
-    finishMats.set(key, trackMat(new THREE.MeshStandardMaterial({ map: tex, roughness: p.rough, metalness: 0.03 })));
-    finishEdgeMats.set(key, trackMat(new THREE.MeshStandardMaterial({ color: p.edge, roughness: p.rough + 0.05, metalness: 0.02 })));
+    finishMats.set(key, trackMat(new THREE.MeshStandardMaterial({ map: tex, roughness: p.rough, metalness: 0.04, envMapIntensity: 0.72 })));
+    finishEdgeMats.set(key, trackMat(new THREE.MeshStandardMaterial({ color: p.edge, roughness: p.rough + 0.06, metalness: 0.03, envMapIntensity: 0.55 })));
     const ptex = makePegboardTexture(p.base);
     textures.push(ptex);
-    pegMats.set(key, trackMat(new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.72, metalness: 0.02 })));
+    pegMats.set(key, trackMat(new THREE.MeshStandardMaterial({ map: ptex, roughness: 0.62, metalness: 0.03, envMapIntensity: 0.5 })));
   }
 
-  const brassMat = trackMat(new THREE.MeshStandardMaterial({ color: '#c8a567', roughness: 0.32, metalness: 0.72 }));
-  const darkMetalMat = trackMat(new THREE.MeshStandardMaterial({ color: '#3b3733', roughness: 0.45, metalness: 0.45 }));
-  const frostedBoxMat = trackMat(new THREE.MeshStandardMaterial({ color: '#f3f7f6', roughness: 0.25, metalness: 0.05, transparent: true, opacity: 0.72 }));
-  const warmGlowMat = trackMat(new THREE.MeshStandardMaterial({ color: '#fff3da', emissive: '#ffcf82', emissiveIntensity: 0.42, roughness: 0.5 }));
-  const ceramicMat = trackMat(new THREE.MeshStandardMaterial({ color: '#f4efe6', roughness: 0.45, metalness: 0.04 }));
-  const bookColors = ['#8c5b43', '#496e68', '#c69a68', '#566475', '#d7cab6'].map(c =>
-    trackMat(new THREE.MeshStandardMaterial({ color: c, roughness: 0.76 }))
-  );
+  const brassMat = trackMat(new THREE.MeshStandardMaterial({ color: '#cfa866', roughness: 0.28, metalness: 0.78 }));
+  const darkMetalMat = trackMat(new THREE.MeshStandardMaterial({ color: '#2b2826', roughness: 0.38, metalness: 0.55 }));
+  const frostedBoxMat = trackMat(new THREE.MeshStandardMaterial({ color: '#e9e2d7', roughness: 0.28, metalness: 0.04, transparent: true, opacity: 0.84, envMapIntensity: 0.85 }));
+  const frostedLidMat = trackMat(new THREE.MeshStandardMaterial({ color: '#f7f3eb', roughness: 0.30, metalness: 0.04, transparent: true, opacity: 0.92 }));
+  const fileBoxMat = trackMat(new THREE.MeshStandardMaterial({ color: '#ebe4d8', roughness: 0.62, metalness: 0.02 }));
+  const warmGlowMat = trackMat(new THREE.MeshStandardMaterial({ color: '#fff4de', emissive: '#ffbd66', emissiveIntensity: 0.95, roughness: 0.4 }));
+  const leatherMat = trackMat(new THREE.MeshStandardMaterial({ color: '#9c623a', roughness: 0.58 }));
+  const ceramicMat = trackMat(new THREE.MeshStandardMaterial({ color: '#f7f3ec', roughness: 0.35, metalness: 0.05 }));
 
-  // ---- Architectural Miniature Room Diorama Shell ----
+  // ---- Architectural Miniature Room Diorama Shell (matching storage_ref_1!) ----
   const roomGroup = new THREE.Group();
   scene.add(roomGroup);
 
-  // Thick warm plinth slab
-  const plinthMat = trackMat(new THREE.MeshStandardMaterial({ color: '#cbb79c', roughness: 0.72 }));
-  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(STUDIO_W + 0.44, 0.34, STUDIO_D + 0.44)), plinthMat);
+  // Soft ambient ground drop shadow beneath floating architectural slab
+  const shadowCan = document.createElement('canvas');
+  shadowCan.width = 256; shadowCan.height = 256;
+  const sg = shadowCan.getContext('2d')!;
+  const sGrad = sg.createRadialGradient(128, 128, 30, 128, 128, 126);
+  sGrad.addColorStop(0, 'rgba(62, 42, 22, 0.34)');
+  sGrad.addColorStop(0.62, 'rgba(62, 42, 22, 0.14)');
+  sGrad.addColorStop(1, 'rgba(62, 42, 22, 0)');
+  sg.fillStyle = sGrad; sg.fillRect(0, 0, 256, 256);
+  const shadowTex = new THREE.CanvasTexture(shadowCan);
+  textures.push(shadowTex);
+  const floatShadow = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(STUDIO_W + 3.8, STUDIO_D + 3.8)), trackMat(new THREE.MeshBasicMaterial({ map: shadowTex, transparent: true, depthWrite: false })));
+  floatShadow.rotation.x = -Math.PI / 2;
+  floatShadow.position.set(STUDIO_W * 0.5 + 0.35, -0.44, STUDIO_D * 0.5 + 0.35);
+  roomGroup.add(floatShadow);
+
+  // Thick beveled architectural plinth slab
+  const plinthSideMat = trackMat(new THREE.MeshStandardMaterial({ color: '#d8c5ac', roughness: 0.64 }));
+  const plinthMat = trackMat(new THREE.MeshStandardMaterial({ color: '#efe5d6', roughness: 0.68 }));
+  const plinth = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(STUDIO_W + 0.42, 0.34, STUDIO_D + 0.42)), [plinthSideMat, plinthSideMat, plinthMat, plinthSideMat, plinthSideMat, plinthSideMat]);
   plinth.position.set(STUDIO_W * 0.5, -0.17, STUDIO_D * 0.5);
   plinth.receiveShadow = true;
   roomGroup.add(plinth);
 
-  // Oak plank floor (clickable raycast floor plane)
-  const floorMat = trackMat(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.72, metalness: 0.02 }));
+  // Specular honey-oak plank floor
+  const floorMat = trackMat(new THREE.MeshStandardMaterial({ map: floorTex, roughness: 0.44, metalness: 0.04, envMapIntensity: 0.82 }));
   const floor = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(STUDIO_W, STUDIO_D)), floorMat);
   floor.rotation.x = -Math.PI / 2;
   floor.position.set(STUDIO_W * 0.5, 0.004, STUDIO_D * 0.5);
   floor.receiveShadow = true;
   roomGroup.add(floor);
 
-  // Soft woven oat-linen area rug
-  const rugMat = trackMat(new THREE.MeshStandardMaterial({ map: rugTex, roughness: 0.94 }));
-  const rug = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(4.4, 0.024, 3.1)), rugMat);
-  rug.position.set(STUDIO_W * 0.52, 0.014, STUDIO_D * 0.60);
-  rug.receiveShadow = true;
-  roomGroup.add(rug);
+  // Cutaway architectural walls with baked corner ambient occlusion
+  const backWallMat = trackMat(new THREE.MeshStandardMaterial({ map: backWallTex, roughness: 0.82, envMapIntensity: 0.35 }));
+  const leftWallMat = trackMat(new THREE.MeshStandardMaterial({ map: leftWallTex, roughness: 0.82, envMapIntensity: 0.35 }));
+  const wallCapMat = trackMat(new THREE.MeshStandardMaterial({ color: '#f3eadb', roughness: 0.72 }));
 
-  // Cutaway matte plaster walls (back & left)
-  const wallMat = trackMat(new THREE.MeshStandardMaterial({ color: '#f6f0e6', roughness: 0.88 }));
-  const wallSideMat = trackMat(new THREE.MeshStandardMaterial({ color: '#e6dccb', roughness: 0.84 }));
-  const trimMat = trackMat(new THREE.MeshStandardMaterial({ color: '#e3d6c2', roughness: 0.76 }));
-
-  const backWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(STUDIO_W + 0.44, WALL_H, 0.22)), [wallSideMat, wallSideMat, wallSideMat, wallSideMat, wallMat, wallSideMat]);
-  backWall.position.set(STUDIO_W * 0.5, WALL_H * 0.5, -0.11);
+  const backWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(STUDIO_W + 0.42, WALL_H, 0.24)), [wallCapMat, wallCapMat, wallCapMat, wallCapMat, backWallMat, wallCapMat]);
+  backWall.position.set(STUDIO_W * 0.5, WALL_H * 0.5, -0.12);
   backWall.receiveShadow = true;
   backWall.castShadow = true;
   roomGroup.add(backWall);
 
-  const leftWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.22, WALL_H, STUDIO_D + 0.22)), [wallMat, wallSideMat, wallSideMat, wallSideMat, wallSideMat, wallSideMat]);
-  leftWall.position.set(-0.11, WALL_H * 0.5, STUDIO_D * 0.5 + 0.11);
+  const leftWall = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.24, WALL_H, STUDIO_D + 0.24)), [leftWallMat, wallCapMat, wallCapMat, wallCapMat, wallCapMat, wallCapMat]);
+  leftWall.position.set(-0.12, WALL_H * 0.5, STUDIO_D * 0.5 + 0.12);
   leftWall.receiveShadow = true;
   leftWall.castShadow = true;
   roomGroup.add(leftWall);
 
-  // Clean oak baseboard molding
-  const baseBack = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(STUDIO_W, 0.16, 0.04)), trimMat);
-  baseBack.position.set(STUDIO_W * 0.5, 0.08, 0.02);
-  roomGroup.add(baseBack);
-  const baseLeft = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.04, 0.16, STUDIO_D)), trimMat);
-  baseLeft.position.set(0.02, 0.08, STUDIO_D * 0.5);
-  roomGroup.add(baseLeft);
-
-  // Architectural recessed sunlit window on back wall
+  // Recessed tall glowing window on LEFT wall (storage_ref_1 exact signature lighting!)
   const winGroup = new THREE.Group();
-  winGroup.position.set(6.45, 2.15, 0.02);
-  const winFrameMat = finishMats.get('oak')!;
-  const winGlassMat = trackMat(new THREE.MeshBasicMaterial({ color: '#fdfaf2' }));
-  const winSkyMat = trackMat(new THREE.MeshBasicMaterial({ color: '#f4ecdc' }));
-  const pane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(2.2, 1.72)), winGlassMat);
+  winGroup.position.set(0.02, 2.25, 2.15);
+  winGroup.rotation.y = Math.PI / 2;
+  const winGlowMat = trackMat(new THREE.MeshBasicMaterial({ color: '#fffbf0' }));
+  const pane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(2.05, 2.15)), winGlowMat);
   pane.position.z = 0.015;
   winGroup.add(pane);
-  const skyBand = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(2.2, 0.72)), winSkyMat);
-  skyBand.position.set(0, -0.5, 0.018);
-  winGroup.add(skyBand);
-  // Frame bars
-  const hBarGeo = trackGeo(new THREE.BoxGeometry(2.36, 0.08, 0.07));
-  const vBarGeo = trackGeo(new THREE.BoxGeometry(0.08, 1.84, 0.07));
-  for (const y of [-0.88, 0.88]) {
-    const b = new THREE.Mesh(hBarGeo, winFrameMat); b.position.set(0, y, 0.03); winGroup.add(b);
+  const winFrameMat = finishMats.get('oak')!;
+  for (const y of [-1.08, 1.08]) {
+    const b = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.20, 0.09, 0.12)), winFrameMat);
+    b.position.set(0, y, 0.04); winGroup.add(b);
   }
-  for (const x of [-1.14, 0, 1.14]) {
-    const b = new THREE.Mesh(vBarGeo, winFrameMat); b.position.set(x, 0, 0.03); winGroup.add(b);
+  for (const x of [-1.06, 0, 1.06]) {
+    const b = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(0.09, 2.24, 0.12)), winFrameMat);
+    b.position.set(x, 0, 0.04); winGroup.add(b);
   }
+  // Subtle warm window sill
+  const sill = new THREE.Mesh(trackGeo(new THREE.BoxGeometry(2.30, 0.06, 0.18)), winFrameMat);
+  sill.position.set(0, -1.11, 0.07); sill.castShadow = true; winGroup.add(sill);
   roomGroup.add(winGroup);
 
-  // Warm sunbeam floor patch beneath window
-  const sunPatchMat = trackMat(new THREE.MeshBasicMaterial({ color: '#fff4da', transparent: true, opacity: 0.22, depthWrite: false }));
-  const sunPatch = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(2.5, 2.2)), sunPatchMat);
-  sunPatch.rotation.x = -Math.PI / 2;
-  sunPatch.position.set(6.2, 0.018, 2.35);
-  roomGroup.add(sunPatch);
-
-  // Minimalist corner potted olive/ficus tree (front-left corner)
-  const plantGroup = new THREE.Group();
-  plantGroup.position.set(0.95, 0, STUDIO_D - 0.95);
-  const potMat = trackMat(new THREE.MeshStandardMaterial({ color: '#c48f6e', roughness: 0.82 }));
-  const soilMat = trackMat(new THREE.MeshStandardMaterial({ color: '#4d3a2c', roughness: 0.95 }));
-  const leafMat = trackMat(new THREE.MeshStandardMaterial({ color: '#6b846d', roughness: 0.75 }));
-  const leafLightMat = trackMat(new THREE.MeshStandardMaterial({ color: '#849f83', roughness: 0.72 }));
-  const pot = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.28, 0.21, 0.44, 16)), potMat);
-  pot.position.y = 0.22; pot.castShadow = true; pot.receiveShadow = true;
-  plantGroup.add(pot);
-  const soil = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.25, 0.25, 0.04, 14)), soilMat);
-  soil.position.y = 0.42; plantGroup.add(soil);
-  const stem = new THREE.Mesh(trackGeo(new THREE.CylinderGeometry(0.025, 0.038, 0.92, 8)), finishEdgeMats.get('walnut')!);
-  stem.position.y = 0.85; stem.castShadow = true; plantGroup.add(stem);
-  const foliageCoords: [number, number, number, number, boolean][] = [
-    [0, 1.38, 0, 0.30, false], [-0.20, 1.18, 0.12, 0.22, true], [0.22, 1.24, -0.10, 0.24, false],
-    [0.08, 1.56, 0.14, 0.19, true], [-0.14, 1.44, -0.16, 0.21, false],
-  ];
-  for (const [lx, ly, lz, lr, light] of foliageCoords) {
-    const lf = new THREE.Mesh(trackGeo(new THREE.DodecahedronGeometry(lr, 1)), light ? leafLightMat : leafMat);
-    lf.position.set(lx, ly, lz); lf.castShadow = true; plantGroup.add(lf);
-  }
-  roomGroup.add(plantGroup);
+  // Soft warm golden light glow projected from left window onto floor
+  const sunBeamMat = trackMat(new THREE.MeshBasicMaterial({ color: '#ffefcc', transparent: true, opacity: 0.18, depthWrite: false }));
+  const sunBeam = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(3.2, 2.3)), sunBeamMat);
+  sunBeam.rotation.x = -Math.PI / 2;
+  sunBeam.position.set(2.15, 0.014, 2.35);
+  roomGroup.add(sunBeam);
 
   // Subtle arrange-mode architectural grid (hidden by default!)
   const gridGroup = new THREE.Group();
-  const gridMat = trackMat(new THREE.LineBasicMaterial({ color: '#9c8c76', transparent: true, opacity: 0.34 }));
+  const gridMat = trackMat(new THREE.LineBasicMaterial({ color: '#8c7256', transparent: true, opacity: 0.34 }));
   const gridPts: number[] = [];
-  for (let x = 0.6; x <= STUDIO_W - 0.4; x += 0.8) gridPts.push(x, 0.025, 0.4, x, 0.025, STUDIO_D - 0.4);
-  for (let z = 0.4; z <= STUDIO_D - 0.4; z += 0.8) gridPts.push(0.6, 0.025, z, STUDIO_W - 0.4, 0.025, z);
+  for (let x = 0.6; x <= STUDIO_W - 0.4; x += 0.8) gridPts.push(x, 0.024, 0.4, x, 0.024, STUDIO_D - 0.4);
+  for (let z = 0.4; z <= STUDIO_D - 0.4; z += 0.8) gridPts.push(0.6, 0.024, z, STUDIO_W - 0.4, 0.024, z);
   const gridGeo = trackGeo(new THREE.BufferGeometry());
   gridGeo.setAttribute('position', new THREE.Float32BufferAttribute(gridPts, 3));
   gridGroup.add(new THREE.LineSegments(gridGeo, gridMat));
@@ -342,16 +375,15 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
   const ghostEdgeMat = trackMat(new THREE.LineBasicMaterial({ color: '#186257', transparent: true, opacity: 0.72 }));
   const ghostGeo = trackGeo(new THREE.BoxGeometry(1, 1, 1));
   const ghostMesh = new THREE.Mesh(ghostGeo, ghostMat);
-  const ghostLines = new THREE.LineSegments(trackGeo(new THREE.EdgesGeometry(ghostGeo)), ghostEdgeMat);
-  ghostMesh.add(ghostLines);
+  ghostMesh.add(new THREE.LineSegments(trackGeo(new THREE.EdgesGeometry(ghostGeo)), ghostEdgeMat));
   ghostMesh.visible = false;
   scene.add(ghostMesh);
 
-  // Ground selection halo under active furniture
+  // Subtle selection ground halo
   const haloMat = trackMat(new THREE.MeshBasicMaterial({ color: '#186257', transparent: true, opacity: 0.24, side: THREE.DoubleSide, depthWrite: false }));
-  const haloRing = new THREE.Mesh(trackGeo(new THREE.RingGeometry(0.92, 1.06, 40)), haloMat);
+  const haloRing = new THREE.Mesh(trackGeo(new THREE.RingGeometry(0.95, 1.08, 44)), haloMat);
   haloRing.rotation.x = -Math.PI / 2;
-  haloRing.position.y = 0.028;
+  haloRing.position.y = 0.024;
   haloRing.visible = false;
   scene.add(haloRing);
 
@@ -363,7 +395,7 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     id: string;
     group: THREE.Group;
     topY: number;
-    drawers: { group: THREE.Group; baseZ: number; glow?: THREE.Mesh }[];
+    drawers: { group: THREE.Group; baseZ: number; glow?: THREE.Mesh; lightPos?: THREE.Vector3 }[];
     lid?: THREE.Group;
     disposables: THREE.BufferGeometry[];
   };
@@ -382,10 +414,10 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     group.userData.furnitureId = f.id;
     const disposables: THREE.BufferGeometry[] = [];
     const geo = <T extends THREE.BufferGeometry>(g: T) => { disposables.push(g); return g; };
-    const finish = FINISH_PALETTE[f.finish] ? f.finish : 'oak';
-    const mat = finishMats.get(finish === 'honey' ? 'oak' : finish === 'cherry' ? 'walnut' : finish) ?? finishMats.get('oak')!;
-    const edgeMat = finishEdgeMats.get(finish === 'honey' ? 'oak' : finish === 'cherry' ? 'walnut' : finish) ?? finishEdgeMats.get('oak')!;
-    const pegMat = pegMats.get(finish === 'honey' ? 'oak' : finish === 'cherry' ? 'walnut' : finish) ?? pegMats.get('oak')!;
+    const normFinish = f.finish === 'honey' ? 'oak' : f.finish === 'cherry' ? 'walnut' : (FINISH_PALETTE[f.finish] ? f.finish : 'oak');
+    const mat = finishMats.get(normFinish) ?? finishMats.get('oak')!;
+    const edgeMat = finishEdgeMats.get(normFinish) ?? finishEdgeMats.get('oak')!;
+    const pegMat = pegMats.get(normFinish) ?? pegMats.get('oak')!;
     const drawerEntries: BuiltPiece['drawers'] = [];
     let lid: THREE.Group | undefined;
     const [w, h, d] = furnitureFootprint(f.kind);
@@ -402,194 +434,176 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     };
 
     if (f.kind === 'sideboard') {
-      // Tapered architectural legs
-      const legH = 0.24;
-      for (const lx of [-w * 0.42, w * 0.42]) {
+      // Sculpted walnut 3-column architectural credenza (storage_ref_1 centerpiece!)
+      const legH = 0.26;
+      for (const lx of [-w * 0.44, w * 0.44]) {
         for (const lz of [-d * 0.36, d * 0.36]) {
-          const leg = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.032, 0.02, legH, 10)), edgeMat);
+          const leg = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.032, 0.018, legH, 12)), edgeMat);
           leg.position.set(lx, legH * 0.5, lz);
-          leg.castShadow = true;
-          leg.userData.furnitureId = f.id;
+          leg.castShadow = true; leg.userData.furnitureId = f.id;
           group.add(leg);
         }
       }
       const bodyH = h - legH;
       const bodyY = legH + bodyH * 0.5;
-      // Carcass back, sides, top, bottom
       addBox(group, w, 0.055, d + 0.03, 0, h - 0.027, 0, mat);
       addBox(group, w - 0.04, 0.045, d, 0, legH + 0.022, 0, edgeMat);
       addBox(group, 0.055, bodyH, d, -w * 0.5 + 0.028, bodyY, 0, mat);
       addBox(group, 0.055, bodyH, d, w * 0.5 - 0.028, bodyY, 0, mat);
       addBox(group, w - 0.08, bodyH, 0.04, 0, bodyY, -d * 0.5 + 0.02, edgeMat);
 
+      // Left & right side cabinet doors (sculptural 3-column credenza rhythm)
+      const colW = (w - 0.16) / 3;
+      for (const sideX of [-colW, colW]) {
+        addBox(group, colW - 0.04, bodyH - 0.12, 0.04, sideX, bodyY, d * 0.5 - 0.015, mat);
+        addBox(group, 0.025, 0.025, 0.03, sideX + (sideX < 0 ? colW * 0.34 : -colW * 0.34), bodyY + 0.22, d * 0.5 + 0.015, brassMat);
+      }
+
+      // Center column: dynamic stacked drawers with glowing warm open cavity!
       const n = Math.max(1, Math.min(6, f.drawers.length));
-      const innerH = bodyH - 0.11;
+      const innerH = bodyH - 0.12;
       const step = innerH / n;
       for (let i = 0; i < n; i++) {
         const dg = new THREE.Group();
-        const cy = h - 0.065 - step * (i + 0.5);
-        const faceH = Math.max(0.11, step - 0.035);
-        // Drawer front + inner tray
-        addBox(dg, w - 0.14, faceH, 0.045, 0, cy, d * 0.5 - 0.015, mat, i);
-        addBox(dg, w - 0.22, faceH * 0.72, d - 0.14, 0, cy - faceH * 0.08, -0.02, edgeMat, i);
-        const glow = addBox(dg, w - 0.28, 0.022, d - 0.20, 0, cy - faceH * 0.34, -0.02, warmGlowMat, i);
+        const cy = h - 0.07 - step * (i + 0.5);
+        const faceH = Math.max(0.11, step - 0.03);
+        const dw = colW - 0.04;
+        addBox(dg, dw, faceH, 0.04, 0, cy, d * 0.5 - 0.015, mat, i);
+        // Inner wooden tray box
+        addBox(dg, dw - 0.06, faceH * 0.72, d - 0.14, 0, cy - faceH * 0.08, -0.02, edgeMat, i);
+        const glow = addBox(dg, dw - 0.12, 0.025, d - 0.20, 0, cy - faceH * 0.34, 0.02, warmGlowMat, i);
         glow.visible = false;
-        // Brushed brass bar pull
-        addBox(dg, Math.min(0.38, w * 0.22), 0.024, 0.032, 0, cy, d * 0.5 + 0.02, brassMat, i);
-        // Miniature frosted organizer tray inside if layer has nested boxes or items
-        if (f.drawers[i]?.boxes?.length) {
-          addBox(dg, (w - 0.34) * 0.45, faceH * 0.5, d * 0.56, -w * 0.16, cy - faceH * 0.06, -0.02, frostedBoxMat, i);
-        }
+        // Miniature notebook & frosted organizer inside tray
+        addBox(dg, dw * 0.38, faceH * 0.34, d * 0.36, -dw * 0.18, cy - faceH * 0.12, 0.04, fileBoxMat, i);
+        addBox(dg, dw * 0.34, faceH * 0.38, d * 0.40, dw * 0.18, cy - faceH * 0.10, 0.02, frostedBoxMat, i);
+        // Subtle recessed brushed brass pull
+        addBox(dg, 0.24, 0.022, 0.028, 0, cy, d * 0.5 + 0.018, brassMat, i);
         group.add(dg);
-        drawerEntries.push({ group: dg, baseZ: 0, glow });
+        drawerEntries.push({ group: dg, baseZ: 0, glow, lightPos: new THREE.Vector3(0, cy + 0.16, d * 0.5 + 0.35) });
       }
-      // Decorative tabletop ceramic vase & book on top
-      const vase = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.065, 0.085, 0.24, 14)), ceramicMat);
-      vase.position.set(w * 0.32, h + 0.12, -0.08); vase.castShadow = true; vase.userData.furnitureId = f.id;
-      group.add(vase);
-      addBox(group, 0.34, 0.055, 0.24, -w * 0.26, h + 0.028, 0.02, bookColors[0]);
     } else if (f.kind === 'bookcase') {
-      // Tall refined open-shelf bookcase
-      addBox(group, 0.06, h, d, -w * 0.5 + 0.03, h * 0.5, 0, mat);
-      addBox(group, 0.06, h, d, w * 0.5 - 0.03, h * 0.5, 0, mat);
-      addBox(group, w, 0.06, d + 0.02, 0, h - 0.03, 0, mat);
-      addBox(group, w, 0.12, d, 0, 0.06, 0, edgeMat);
-      addBox(group, w - 0.08, h - 0.12, 0.035, 0, h * 0.5, -d * 0.5 + 0.02, edgeMat);
+      // Natural oak bookcase stocked with frosted translucent boxes & upright white file boxes (storage_ref_1!)
+      addBox(group, 0.065, h, d, -w * 0.5 + 0.032, h * 0.5, 0, mat);
+      addBox(group, 0.065, h, d, w * 0.5 - 0.032, h * 0.5, 0, mat);
+      addBox(group, w, 0.065, d + 0.02, 0, h - 0.032, 0, mat);
+      addBox(group, w, 0.14, d, 0, 0.07, 0, mat);
+      addBox(group, w - 0.08, h - 0.14, 0.035, 0, h * 0.5, -d * 0.5 + 0.02, edgeMat);
 
       const n = Math.max(1, Math.min(6, f.drawers.length));
-      const usableH = h - 0.20;
+      const usableH = h - 0.24;
       const step = usableH / n;
       for (let i = 0; i < n; i++) {
         const shelfY = h - 0.08 - step * (i + 1);
-        addBox(group, w - 0.10, 0.045, d - 0.04, 0, shelfY, 0, mat, i);
+        addBox(group, w - 0.11, 0.045, d - 0.04, 0, shelfY, 0, mat, i);
         const dg = new THREE.Group();
-        const glow = addBox(dg, w - 0.16, 0.018, d - 0.10, 0, shelfY + 0.03, 0.02, warmGlowMat, i);
+        const glow = addBox(dg, w - 0.18, 0.018, d - 0.12, 0, shelfY + 0.032, 0.02, warmGlowMat, i);
         glow.visible = false;
-        // Curated books on left + translucent storage boxes on right
-        const layer = f.drawers[i];
-        const hasBoxes = (layer?.boxes?.length ?? 0) > 0;
-        const hasItems = (layer?.items.length ?? 0) > 0 || hasBoxes;
-        if (hasItems) {
-          for (let b = 0; b < 3; b++) {
-            const bh = Math.min(step * 0.62, 0.26 + ((i + b) % 3) * 0.06);
-            addBox(dg, 0.07, bh, d * 0.58, -w * 0.34 + b * 0.085, shelfY + 0.025 + bh * 0.5, 0.02, bookColors[(i + b) % bookColors.length], i);
+
+        if (i === n - 1) {
+          // Bottom shelf: neat row of upright cream architectural file organizers
+          for (let k = 0; k < 5; k++) {
+            const fx = -w * 0.36 + k * 0.16;
+            addBox(dg, 0.12, Math.min(step * 0.72, 0.42), d * 0.74, fx, shelfY + 0.025 + Math.min(step * 0.36, 0.21), 0.02, fileBoxMat, i);
+          }
+          addBox(dg, 0.52, Math.min(step * 0.52, 0.32), d * 0.76, w * 0.24, shelfY + 0.025 + Math.min(step * 0.26, 0.16), 0.02, frostedBoxMat, i);
+          addBox(dg, 0.54, 0.035, d * 0.78, w * 0.24, shelfY + 0.025 + Math.min(step * 0.52, 0.32), 0.02, frostedLidMat, i);
+        } else {
+          // Upper & middle shelves: neatly paired translucent frosted storage boxes with lid rims!
+          const bh = Math.min(step * 0.54, 0.32);
+          for (const bx of [-w * 0.22, w * 0.22]) {
+            addBox(dg, w * 0.38, bh, d * 0.76, bx, shelfY + 0.025 + bh * 0.5, 0.03, frostedBoxMat, i);
+            addBox(dg, w * 0.40, 0.035, d * 0.79, bx, shelfY + 0.025 + bh + 0.012, 0.03, frostedLidMat, i);
+            // Tiny handle slot
+            addBox(dg, 0.12, 0.026, 0.02, bx, shelfY + 0.025 + bh * 0.72, d * 0.41, edgeMat, i);
           }
         }
-        if (hasBoxes) {
-          const boxH = Math.min(step * 0.52, 0.26);
-          addBox(dg, 0.44, boxH, d * 0.66, w * 0.16, shelfY + 0.025 + boxH * 0.5, 0.04, frostedBoxMat, i);
-          addBox(dg, 0.14, 0.022, 0.02, w * 0.16, shelfY + 0.025 + boxH * 0.68, d * 0.37, brassMat, i);
-        } else if (i === 0) {
-          // Miniature camera silhouette on top shelf
-          addBox(dg, 0.22, 0.14, 0.12, w * 0.18, shelfY + 0.095, 0.02, darkMetalMat, i);
-        }
         group.add(dg);
-        drawerEntries.push({ group: dg, baseZ: 0, glow });
+        drawerEntries.push({ group: dg, baseZ: 0, glow, lightPos: new THREE.Vector3(0, shelfY + 0.28, 0.55) });
       }
     } else if (f.kind === 'pegboard') {
-      // Architectural framed natural pegboard with peg shelves
-      const panelY = 1.02;
-      addBox(group, w, 1.38, 0.055, 0, panelY, 0, pegMat, 0);
-      // Slim surrounding wood rails
-      addBox(group, w + 0.06, 0.05, 0.08, 0, panelY + 0.70, 0, edgeMat);
-      addBox(group, w + 0.06, 0.05, 0.08, 0, panelY - 0.70, 0, edgeMat);
-      addBox(group, 0.05, 1.44, 0.08, -w * 0.5 - 0.02, panelY, 0, edgeMat);
-      addBox(group, 0.05, 1.44, 0.08, w * 0.5 + 0.02, panelY, 0, edgeMat);
-      // Two slim floor-resting A-frame uprights so it feels grounded in 3D space
-      for (const sx of [-w * 0.44, w * 0.44]) {
-        addBox(group, 0.045, 0.34, 0.22, sx, 0.17, 0.02, edgeMat);
-      }
-      // Peg shelves + hanging accessories
-      const shelf1 = new THREE.Group();
-      addBox(shelf1, 0.52, 0.035, 0.18, -0.34, panelY + 0.20, 0.11, mat, 0);
-      const cup = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.055, 0.048, 0.12, 12)), ceramicMat);
-      cup.position.set(-0.44, panelY + 0.28, 0.11); cup.userData.furnitureId = f.id; cup.userData.layerIndex = 0;
-      shelf1.add(cup);
-      // Miniature hanging headphones
-      const band = new THREE.Mesh(geo(new THREE.TorusGeometry(0.11, 0.018, 8, 16, Math.PI)), darkMetalMat);
-      band.position.set(0.32, panelY + 0.24, 0.08); band.userData.furnitureId = f.id; band.userData.layerIndex = 0;
-      shelf1.add(band);
-      addBox(shelf1, 0.07, 0.12, 0.07, 0.21, panelY + 0.18, 0.08, darkMetalMat, 0);
-      addBox(shelf1, 0.07, 0.12, 0.07, 0.43, panelY + 0.18, 0.08, darkMetalMat, 0);
-      const glow = addBox(shelf1, 0.56, 0.014, 0.16, -0.34, panelY + 0.225, 0.11, warmGlowMat, 0);
-      glow.visible = false;
-      group.add(shelf1);
-      drawerEntries.push({ group: shelf1, baseZ: 0, glow });
+      // Clean wall-mounted floating birch pegboard (NO clunky floor legs!)
+      const mountY = 2.28;
+      addBox(group, w, h, 0.055, 0, mountY, 0, pegMat, 0);
+      addBox(group, w + 0.05, 0.04, 0.07, 0, mountY + h * 0.5, 0, edgeMat);
+      addBox(group, w + 0.05, 0.04, 0.07, 0, mountY - h * 0.5, 0, edgeMat);
+      addBox(group, 0.04, h + 0.04, 0.07, -w * 0.5, mountY, 0, edgeMat);
+      addBox(group, 0.04, h + 0.04, 0.07, w * 0.5, mountY, 0, edgeMat);
 
-      if (f.drawers.length > 1) {
-        const shelf2 = new THREE.Group();
-        addBox(shelf2, 0.68, 0.035, 0.20, 0.16, panelY - 0.24, 0.12, mat, 1);
-        addBox(shelf2, 0.26, 0.16, 0.15, 0.20, panelY - 0.14, 0.12, frostedBoxMat, 1);
-        const g2 = addBox(shelf2, 0.64, 0.014, 0.18, 0.16, panelY - 0.215, 0.12, warmGlowMat, 1);
-        g2.visible = false;
-        group.add(shelf2);
-        drawerEntries.push({ group: shelf2, baseZ: 0, glow: g2 });
-      }
+      const shelf = new THREE.Group();
+      addBox(shelf, 0.64, 0.04, 0.22, -0.44, mountY - 0.18, 0.12, mat, 0);
+      addBox(shelf, 0.56, 0.08, 0.18, 0.36, mountY - 0.26, 0.10, ceramicMat, 0);
+      // Hanging minimalist headphones
+      const band = new THREE.Mesh(geo(new THREE.TorusGeometry(0.11, 0.02, 8, 16, Math.PI)), ceramicMat);
+      band.position.set(-0.56, mountY + 0.22, 0.08); band.userData.furnitureId = f.id; band.userData.layerIndex = 0;
+      shelf.add(band);
+      addBox(shelf, 0.07, 0.13, 0.07, -0.67, mountY + 0.15, 0.08, ceramicMat, 0);
+      addBox(shelf, 0.07, 0.13, 0.07, -0.45, mountY + 0.15, 0.08, ceramicMat, 0);
+      // Brass hanging tools
+      addBox(shelf, 0.04, 0.28, 0.03, 0.22, mountY + 0.16, 0.06, brassMat, 0);
+      addBox(shelf, 0.04, 0.24, 0.03, 0.38, mountY + 0.18, 0.06, darkMetalMat, 0);
+      const glow = addBox(shelf, 0.60, 0.018, 0.18, -0.44, mountY - 0.15, 0.12, warmGlowMat, 0);
+      glow.visible = false;
+      group.add(shelf);
+      drawerEntries.push({ group: shelf, baseZ: 0, glow, lightPos: new THREE.Vector3(0, mountY, 0.5) });
     } else if (f.kind === 'cart') {
-      // Sleek 2-tier rolling utility cart
-      const wheelR = 0.055;
+      // Natural oak 2-tier wheeled architectural trolley (storage_ref_1 right side!)
+      const wheelR = 0.06;
       for (const wx of [-w * 0.42, w * 0.42]) {
-        for (const wz of [-d * 0.40, d * 0.40]) {
-          const wh = new THREE.Mesh(geo(new THREE.CylinderGeometry(wheelR, wheelR, 0.03, 12)), darkMetalMat);
+        for (const wz of [-d * 0.38, d * 0.38]) {
+          const wh = new THREE.Mesh(geo(new THREE.CylinderGeometry(wheelR, wheelR, 0.035, 14)), darkMetalMat);
           wh.rotation.z = Math.PI / 2;
-          wh.position.set(wx, wheelR, wz);
-          wh.userData.furnitureId = f.id;
+          wh.position.set(wx, wheelR, wz); wh.userData.furnitureId = f.id;
           group.add(wh);
-          addBox(group, 0.032, h - 0.08, 0.032, wx, h * 0.5, wz, edgeMat);
+          addBox(group, 0.045, h - 0.08, 0.045, wx, h * 0.5 + 0.02, wz, mat);
         }
       }
-      // Top push handle rails
-      addBox(group, 0.032, 0.032, d * 0.84, -w * 0.42, h - 0.02, 0, brassMat);
-      addBox(group, 0.032, 0.032, d * 0.84, w * 0.42, h - 0.02, 0, brassMat);
+      // Curved-look top side push handles
+      addBox(group, 0.045, 0.045, d * 0.80, -w * 0.42, h, 0, mat);
+      addBox(group, 0.045, 0.045, d * 0.80, w * 0.42, h, 0, mat);
 
       const trays = Math.max(1, Math.min(3, f.drawers.length));
       for (let i = 0; i < trays; i++) {
-        const ty = h - 0.20 - i * ((h - 0.38) / Math.max(1, trays - 1 || 1));
+        const ty = h - 0.22 - i * ((h - 0.42) / Math.max(1, trays - 1 || 1));
         const tg = new THREE.Group();
-        // Rimmed tray
         addBox(tg, w - 0.06, 0.04, d - 0.06, 0, ty, 0, mat, i);
-        addBox(tg, w - 0.04, 0.11, 0.03, 0, ty + 0.055, d * 0.5 - 0.045, edgeMat, i);
-        addBox(tg, w - 0.04, 0.11, 0.03, 0, ty + 0.055, -d * 0.5 + 0.045, edgeMat, i);
-        addBox(tg, 0.03, 0.11, d - 0.06, -w * 0.5 + 0.045, ty + 0.055, 0, edgeMat, i);
-        addBox(tg, 0.03, 0.11, d - 0.06, w * 0.5 - 0.045, ty + 0.055, 0, edgeMat, i);
-        const glow = addBox(tg, w - 0.14, 0.016, d - 0.14, 0, ty + 0.03, 0, warmGlowMat, i);
+        addBox(tg, w - 0.04, 0.09, 0.03, 0, ty + 0.05, d * 0.5 - 0.045, mat, i);
+        addBox(tg, w - 0.04, 0.09, 0.03, 0, ty + 0.05, -d * 0.5 + 0.045, mat, i);
+        const glow = addBox(tg, w - 0.16, 0.016, d - 0.16, 0, ty + 0.03, 0, warmGlowMat, i);
         glow.visible = false;
         if (i === 0) {
-          const bottle = new THREE.Mesh(geo(new THREE.CylinderGeometry(0.042, 0.042, 0.16, 12)), ceramicMat);
-          bottle.position.set(-0.20, ty + 0.10, 0.04); bottle.userData.furnitureId = f.id; bottle.userData.layerIndex = i;
-          tg.add(bottle);
-          addBox(tg, 0.26, 0.08, 0.22, 0.16, ty + 0.06, -0.02, frostedBoxMat, i);
+          addBox(tg, 0.22, 0.08, 0.16, -0.14, ty + 0.06, 0.02, darkMetalMat, i);
+          addBox(tg, 0.24, 0.045, 0.07, 0.16, ty + 0.045, -0.02, ceramicMat, i);
+        } else {
+          addBox(tg, 0.48, 0.24, 0.36, 0, ty + 0.14, 0, frostedBoxMat, i);
+          addBox(tg, 0.50, 0.03, 0.38, 0, ty + 0.27, 0, frostedLidMat, i);
         }
         group.add(tg);
-        drawerEntries.push({ group: tg, baseZ: 0, glow });
+        drawerEntries.push({ group: tg, baseZ: 0, glow, lightPos: new THREE.Vector3(0, ty + 0.25, 0.35) });
       }
     } else {
-      // Woven linen & oak lidded storage trunk
+      // Woven oat-linen & rounded oak-frame storage trunk
       addBox(group, w, h - 0.12, d, 0, (h - 0.12) * 0.5 + 0.04, 0, mat, 0);
-      // Corner oak trims
       for (const sx of [-w * 0.5, w * 0.5]) {
         for (const sz of [-d * 0.5, d * 0.5]) {
-          addBox(group, 0.05, h - 0.08, 0.05, sx * 0.98, h * 0.48, sz * 0.98, edgeMat, 0);
+          addBox(group, 0.06, h - 0.06, 0.06, sx * 0.97, h * 0.48, sz * 0.97, finishMats.get('oak')!, 0);
         }
       }
-      // Subtle leather strap latches
-      addBox(group, 0.06, 0.14, 0.025, -w * 0.24, h - 0.14, d * 0.5 + 0.012, finishEdgeMats.get('walnut')!, 0);
-      addBox(group, 0.06, 0.14, 0.025, w * 0.24, h - 0.14, d * 0.5 + 0.012, finishEdgeMats.get('walnut')!, 0);
-      // Hinged lid group anchored at rear top edge
+      addBox(group, 0.065, 0.11, 0.025, 0, h - 0.13, d * 0.5 + 0.012, leatherMat, 0);
       const lg = new THREE.Group();
       lg.position.set(0, h - 0.08, -d * 0.5);
-      addBox(lg, w + 0.04, 0.09, d + 0.04, 0, 0.045, d * 0.5, edgeMat, 0);
+      addBox(lg, w + 0.04, 0.09, d + 0.04, 0, 0.045, d * 0.5, finishMats.get('oak')!, 0);
       group.add(lg);
       lid = lg;
-      const glow = addBox(group, w - 0.14, 0.02, d - 0.14, 0, h - 0.09, 0, warmGlowMat, 0);
+      const glow = addBox(group, w - 0.16, 0.02, d - 0.16, 0, h - 0.09, 0, warmGlowMat, 0);
       glow.visible = false;
-      drawerEntries.push({ group: new THREE.Group(), baseZ: 0, glow });
+      drawerEntries.push({ group: new THREE.Group(), baseZ: 0, glow, lightPos: new THREE.Vector3(0, h + 0.2, 0.3) });
     }
 
     group.position.set(f.x, 0, f.z);
     group.rotation.y = -f.turn * (Math.PI / 2);
     furnitureLayer.add(group);
-    return { id: f.id, group, topY: h, drawers: drawerEntries, lid, disposables };
+    const anchorTopY = f.kind === 'pegboard' ? 2.95 : h;
+    return { id: f.id, group, topY: anchorTopY, drawers: drawerEntries, lid, disposables };
   }
 
   // ---- Camera & Animation State ----
@@ -624,9 +638,9 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     const p = hits[0].point;
     const snap = (v: number) => Math.round(v * 2) / 2;
     return new THREE.Vector3(
-      Math.max(1.0, Math.min(STUDIO_W - 1.0, snap(p.x))),
+      Math.max(0.8, Math.min(STUDIO_W - 0.9, snap(p.x))),
       0,
-      Math.max(0.9, Math.min(STUDIO_D - 1.0, snap(p.z)))
+      Math.max(0.7, Math.min(STUDIO_D - 0.9, snap(p.z)))
     );
   }
 
@@ -677,29 +691,33 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       camTarget.copy(goalTarget);
     }
 
-    // Animate drawers / trunk lid & update furniture positions smoothly
+    let litDrawer = false;
     for (const f of state.furniture) {
       const p = pieces.get(f.id);
       if (!p) continue;
       p.group.position.x = stepScalar(p.group.position.x, f.x);
       p.group.position.z = stepScalar(p.group.position.z, f.z);
-      const wantRot = -f.turn * (Math.PI / 2);
-      p.group.rotation.y = stepScalar(p.group.rotation.y, wantRot);
+      p.group.rotation.y = stepScalar(p.group.rotation.y, -f.turn * (Math.PI / 2));
 
       const isSelected = state.selectedId === f.id;
       p.drawers.forEach((entry, idx) => {
         const open = isSelected && state!.inspecting && idx === state!.activeLayerIndex;
-        const targetZ = f.kind === 'sideboard' && open ? 0.34 : 0;
+        const targetZ = f.kind === 'sideboard' && open ? 0.42 : 0;
         entry.group.position.z = stepScalar(entry.group.position.z, targetZ);
         if (entry.glow) entry.glow.visible = open;
+        if (open && entry.lightPos) {
+          const wp = entry.lightPos.clone().applyMatrix4(p.group.matrixWorld);
+          drawerLight.position.copy(wp);
+          drawerLight.intensity = 1.65;
+          litDrawer = true;
+        }
       });
       if (p.lid) {
-        const wantAngle = isSelected && state.inspecting ? -0.45 : 0;
-        p.lid.rotation.x = stepScalar(p.lid.rotation.x, wantAngle);
+        p.lid.rotation.x = stepScalar(p.lid.rotation.x, isSelected && state.inspecting ? -0.45 : 0);
       }
     }
+    if (!litDrawer) drawerLight.intensity = 0;
 
-    // Selection ground halo
     const activePiece = state.selectedId ? pieces.get(state.selectedId) : null;
     if (activePiece && (state.inspecting || state.arranging)) {
       haloRing.visible = true;
@@ -709,14 +727,13 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       haloRing.visible = false;
     }
 
-    // Arrange mode ghost preview
     if (state.arranging && pointer && (state.placingKind || state.selectedId)) {
       const pt = worldPointFromScreen(pointer.x, pointer.y);
       if (pt) {
         const refKind = state.placingKind ?? state.furniture.find(f => f.id === state!.selectedId)?.kind ?? 'sideboard';
         const [gw, gh, gd] = furnitureFootprint(refKind);
         ghostMesh.scale.set(gw, gh, gd);
-        ghostMesh.position.set(pt.x, gh * 0.5, pt.z);
+        ghostMesh.position.set(pt.x, refKind === 'pegboard' ? 2.28 : gh * 0.5, pt.z);
         ghostMesh.visible = true;
       } else {
         ghostMesh.visible = false;
@@ -725,9 +742,8 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       ghostMesh.visible = false;
     }
 
-    // Camera framing
     const aspect = w / h;
-    const baseHalf = Math.max(5.22, 6.20 / aspect);
+    const baseHalf = Math.max(5.05, 6.0 / aspect);
     const half = baseHalf / zoom;
     camera.left = -half * aspect;
     camera.right = half * aspect;
@@ -747,7 +763,6 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     renderer.render(scene, camera);
     canvas.dataset.rendered = 'studio-3d';
 
-    // Project 3D anchors for Style 2 glowing spatial hotspots
     const anchors: AnchorProjection[] = [];
     for (const f of state.furniture) {
       const p = pieces.get(f.id);
@@ -765,7 +780,6 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     if (moving) schedule();
   }
 
-  // ---- Pointer & Wheel Controls ----
   canvas.oncontextmenu = e => e.preventDefault();
   canvas.onpointerdown = e => {
     contacts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -817,7 +831,6 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     if (e.pointerType !== 'mouse') { pointer = null; schedule(); }
     if (!isClick || !state) return;
 
-    // In arrange mode with a placingKind active, clicking floor places new piece directly
     if (state.arranging && state.placingKind) {
       const pt = worldPointFromScreen(e.clientX, e.clientY);
       if (pt) handlers.onFloorClick(pt.x, pt.z);
@@ -862,10 +875,10 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       if (!f) return;
       if (!beforeFocus) beforeFocus = { target: goalTarget.clone(), yaw: targetYaw, pitch: targetPitch, zoom: targetZoom };
       const [, h] = furnitureFootprint(f.kind);
-      goalTarget.set(f.x, Math.min(1.18, h * 0.54), f.z);
-      targetYaw = f.turn === 3 ? 1.12 : f.turn === 1 ? 0.34 : 0.44;
-      targetPitch = 0.42;
-      targetZoom = 1.58;
+      goalTarget.set(f.x, f.kind === 'pegboard' ? 2.1 : Math.min(1.24, h * 0.52), f.z);
+      targetYaw = f.turn === 3 ? 1.12 : f.turn === 1 ? 0.34 : 0.46;
+      targetPitch = 0.44;
+      targetZoom = 1.54;
       schedule();
     },
     unfocus() {

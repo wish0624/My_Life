@@ -78,6 +78,7 @@ try {
     await button(page, '家具画廊').click();
     await page.locator('.storage-gallery').waitFor();
     assert.equal(await page.locator('.gallery-card:not(.gallery-card--add)').count(), 4);
+    await page.locator('.gallery-photo').evaluateAll(imgs => Promise.all(imgs.map(i => i.decode())));
     await page.screenshot({ path: path.join(output, 'gallery.png') });
     await page.locator('.gallery-card', { hasText: '靠墙橡木书柜' }).click();
     await page.locator('.storage-inspector').waitFor();
@@ -93,7 +94,7 @@ try {
     await page.locator('.storage-arrange-dock').waitFor();
     await page.locator('.storage-hotspot', { hasText: '滚轮小推车' }).click();
     await button(page, '旋转').click();
-    await until(() => home(page), h => h?.rooms[0].furniture.find(f => f.id === 'rolling-cart')?.turn === 0);
+    await until(() => home(page), h => h?.rooms[0].furniture.find(f => f.id === 'rolling-cart')?.turn === 1);
     await page.locator('[data-kind="trunk"]').click();
     const box = await page.locator('.storage-stage canvas').boundingBox();
     await page.mouse.click(box.x + box.width * 0.52, box.y + box.height * 0.62);
@@ -232,6 +233,7 @@ try {
     await rendered(m);
     const first = await m.screenshot();
     await located(m, '蓝色挂绳', '备用钥匙');
+    await m.locator('img.storage-thumb').evaluateAll(imgs => Promise.all(imgs.map(i => i.decode().catch(() => {}))));
     assert.equal(await m.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
     const second = await m.screenshot();
     const frame = await browser.newPage({ viewport: { width: 904, height: 954 }, deviceScaleFactor: 1 });

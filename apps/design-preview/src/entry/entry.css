@@ -1,15 +1,15 @@
-/* 入口：1:1 复刻 World Labs Atlas 两段式体验（224px 双轨纳米光弧环 VESPER 核心 + 流转写实风景 MP4 + 430px 无模糊高光半透明卡）。 */
+/* 入口：1:1 复刻 World Labs Atlas 两段式体验（224px 双轨纳米光弧环 VESPER 核心 + WebGL 3D 高斯粒子流转 MP4 + 430px 无模糊高光半透明卡）。 */
 .entry { position: relative; z-index: 1; grid-area: 1 / 1; display: grid; place-items: center; min-height: 0; overflow: hidden; padding: 24px; background: #000; }
 .entry > *:not(.entry-media) { grid-area: 1 / 1; position: relative; z-index: 2; }
 
-/* ---- 全屏流转写实视频背景 ---- */
-.entry-media { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #020509; }
-.entry-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .34; transform: scale(1.03);
+/* ---- 全屏 3D 高斯粒子流转视频背景 ---- */
+.entry-media { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #010205; }
+.entry-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .38; transform: scale(1.03);
   transition: opacity 1.1s ease, transform 1.4s cubic-bezier(.22, 1, .36, 1), filter .9s ease; }
 .entry[data-stage="card"] .entry-video { opacity: 1; transform: scale(1); }
 .entry[data-stage="warp"] .entry-video { opacity: .65; transform: scale(1.08); filter: brightness(1.3); }
-.entry-scrim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgb(0 0 0 / .10), rgb(0 0 0 / .62) 78%); transition: background-color .9s ease, opacity .9s ease; }
-.entry[data-stage="card"] .entry-scrim { background: rgb(0 0 0 / .20); }
+.entry-scrim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgb(0 0 0 / .08), rgb(0 0 0 / .58) 78%); transition: background-color .9s ease, opacity .9s ease; }
+.entry[data-stage="card"] .entry-scrim { background: rgb(0 0 0 / .16); }
 
 /* ---- 第一段：居中 224x224 Atlas 双轨圆形入口 ---- */
 .entry-gate { display: flex; flex-direction: column; align-items: center; gap: 44px; transition: opacity .55s ease, transform .65s cubic-bezier(.22, 1, .36, 1); }
@@ -22,10 +22,8 @@
   box-shadow: inset 0 1px 24px rgb(255 255 255 / .08), 0 0 55px rgb(123 232 240 / .16), 0 24px 80px rgb(0 0 0 / .5);
   transition: transform .65s cubic-bezier(.22, 1, .36, 1), border-color .4s, box-shadow .5s; }
 .entry-core:focus-visible { outline: 2px solid #fff; outline-offset: 18px; }
-/* Atlas 原版外圈细环 inset -28px */
 .entry-core::before { content: ''; position: absolute; inset: -28px; border-radius: 50%; border: 1px solid rgb(255 255 255 / .30); opacity: .45; pointer-events: none;
   transform: scale(calc(1 + .06 * var(--charge))); transition: transform .65s cubic-bezier(.22, 1, .36, 1), opacity .45s; }
-/* Atlas 原版旋转 1px 高光外轨 inset -12px */
 .entry-orbit { position: absolute; inset: -12px; border-radius: 50%; pointer-events: none;
   background: conic-gradient(transparent 15%, #ffffff 28%, transparent 42% 65%, #aaaaaa 78%, transparent 92%);
   mask: radial-gradient(closest-side, transparent calc(100% - 1px), #000 calc(100% - .5px)); -webkit-mask: radial-gradient(closest-side, transparent calc(100% - 1px), #000 calc(100% - .5px));
@@ -60,65 +58,78 @@
   animation: entry-hint 2.8s ease-in-out infinite alternate; }
 @keyframes entry-hint { from { opacity: .45; } to { opacity: .95; } }
 
-/* ---- 第二段：1:1 Atlas 430px 透明无模糊高光卡片 ---- */
-.entry-card { position: relative; width: min(430px, 100%); display: grid; gap: 18px; padding: 36px 28px 28px; overflow: hidden;
-  border: 1px solid rgb(255 255 255 / .25); border-radius: 20px;
-  background: linear-gradient(155deg, rgb(0 0 0 / .35), rgb(0 0 0 / .65));
-  box-shadow: 0 32px 100px rgb(0 0 0 / .65), inset 0 1px rgb(255 255 255 / .12), 0 0 60px rgb(255 255 255 / .05);
+/* ---- 第二段：1:1 Atlas 430px 无模糊高光半透明卡片 ---- */
+.entry-card { position: relative; width: min(430px, 100%); display: grid; gap: 0; padding: 40px 32px 28px; overflow: hidden;
+  border: 1px solid rgb(255 255 255 / .22); border-radius: 20px;
+  background: linear-gradient(160deg, rgb(0 0 0 / .34), rgb(0 0 0 / .62));
+  box-shadow: 0 32px 100px rgb(0 0 0 / .62), inset 0 1px rgb(255 255 255 / .12), 0 0 60px rgb(255 255 255 / .04);
   opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .7s ease, transform .7s cubic-bezier(.22, 1, .36, 1); }
-.entry-card::before { content: ''; position: absolute; top: 0; left: 20%; right: 20%; height: 1px; pointer-events: none;
-  background: linear-gradient(90deg, transparent, #ffffff, transparent); box-shadow: 0 0 20px 2px rgb(255 255 255 / .30); }
+.entry-card::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 1px; pointer-events: none;
+  background: linear-gradient(90deg, transparent, #ffffff, transparent); box-shadow: 0 0 22px 2px rgb(255 255 255 / .32); }
 .entry[data-stage="card"] .entry-card { opacity: 1; transform: none; pointer-events: auto; transition-delay: .12s; }
 .entry[data-stage="warp"] .entry-card { opacity: 0; transform: scale(.96); }
 
-.entry-card h2 { margin: 0 0 8px; text-align: center; color: #f5f5f5; font-size: 28px; font-weight: 500; letter-spacing: -.035em; line-height: 1.2; }
-.entry-field { display: grid; gap: 8px; color: #f5f5f5; font-size: 13px; font-weight: 500; }
-.ml-hud .entry-field input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid rgb(255 255 255 / .22); border-radius: 10px;
-  background: rgb(0 0 0 / .40); color: #f5f5f5; font: inherit; font-size: 14px; outline: 0; transition: border-color .2s, background-color .2s; }
-.entry-field input::placeholder { color: rgb(255 255 255 / .46); }
-.ml-hud .entry-field input:focus { border-color: rgb(255 255 255 / .64); background: rgb(0 0 0 / .56); }
+.entry-card h2 { margin: 0 0 28px; text-align: center; color: #f5f5f5; font-size: 28px; font-weight: 500; letter-spacing: -.032em; line-height: 1.2; }
 
-.entry-profile { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid rgb(255 255 255 / .22); border-radius: 10px; background: rgb(255 255 255 / .06); }
+/* Atlas 顶部半透明快捷入口按钮 */
+.entry-quick { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 48px; padding: 0 16px; border-radius: 10px;
+  border: 1px solid rgb(255 255 255 / .16); background: rgb(255 255 255 / .06); color: #f5f5f5; font-size: 14px; font-weight: 500; cursor: pointer;
+  transition: background-color .2s, border-color .2s; }
+.entry-quick:hover { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .30); }
+.entry-quick-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgb(123 232 240 / .75); color: #a8f6ff; font-size: 12px; font-weight: 600; }
+
+.entry-divider { display: flex; align-items: center; gap: 14px; margin: 20px 0; color: rgb(255 255 255 / .46); font-size: 12.5px; }
+.entry-divider::before, .entry-divider::after { content: ''; flex: 1; height: 1px; background: rgb(255 255 255 / .12); }
+
+.entry-field { display: grid; gap: 8px; color: #f5f5f5; font-size: 13px; font-weight: 500; }
+.ml-hud .entry-field input { width: 100%; min-height: 48px; padding: 0 14px; border: 1px solid rgb(255 255 255 / .18); border-radius: 10px;
+  background: rgb(0 0 0 / .38); color: #f5f5f5; font: inherit; font-size: 14px; outline: 0; transition: border-color .2s, background-color .2s; }
+.entry-field input::placeholder { color: rgb(255 255 255 / .44); }
+.ml-hud .entry-field input:focus { border-color: rgb(255 255 255 / .58); background: rgb(0 0 0 / .54); }
+
+.entry-profile { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid rgb(255 255 255 / .18); border-radius: 10px; background: rgb(255 255 255 / .06); }
 .entry-profile > div { display: grid; flex: 1; min-width: 0; }
 .entry-profile b { color: #f5f5f5; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry-profile small { color: rgb(255 255 255 / .62); font-size: 12px; }
+.entry-profile small { color: rgb(255 255 255 / .58); font-size: 12px; }
 .entry-avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgb(123 232 240 / .72); background: radial-gradient(circle, #0c3440, #061218); color: #c9fbff; font-weight: 600; }
-.entry-switch { min-height: 36px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .20); border-radius: 8px; background: rgb(255 255 255 / .06); color: #f5f5f5; font-size: 13px; cursor: pointer; transition: background-color .2s, border-color .2s; }
+.entry-switch { min-height: 36px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .18); border-radius: 8px; background: rgb(255 255 255 / .06); color: #f5f5f5; font-size: 13px; cursor: pointer; transition: background-color .2s, border-color .2s; }
 .entry-switch:hover { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .36); }
 
-.entry-submit { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; margin-top: 4px; border: 1px solid #fff; border-radius: 10px;
-  background: #e8e8e8; color: #080808; font: 500 14px/1 var(--hud-font); letter-spacing: .08em; cursor: pointer;
-  box-shadow: 0 0 24px rgb(255 255 255 / .12); transition: background-color .2s; }
-.entry-submit:hover { background: #fff; }
+.entry-submit { display: flex; align-items: center; justify-content: center; gap: 10px; min-height: 48px; margin-top: 22px; border: 1px solid #fff; border-radius: 10px;
+  background: #ebebeb; color: #080808; font: 500 14px/1 var(--hud-font); letter-spacing: .04em; cursor: pointer;
+  box-shadow: 0 0 24px rgb(255 255 255 / .10); transition: background-color .2s; }
+.entry-submit:hover { background: #ffffff; }
 .entry-submit:focus-visible { outline: 2px solid #7be8f0; outline-offset: 3px; }
 .entry-submit span { font-size: .78em; }
 
-.entry-card-foot { display: grid; justify-items: center; gap: 8px; }
-.entry-note { margin: 0; text-align: center; color: rgb(255 255 255 / .56); font-size: 12px; }
-.entry-back { background: none; border: 0; padding: 4px 10px; color: rgb(255 255 255 / .56); font-size: 12px; cursor: pointer; transition: color .2s; }
-.entry-back:hover { color: #fff; }
+.entry-note { margin: 18px 0 0; text-align: center; color: rgb(255 255 255 / .46); font-size: 11.5px; }
 
 /* 左上角极简品牌（对齐 Atlas top: 32px; left: 40px） */
 .entry-brand { position: absolute; z-index: 3; top: clamp(16px, 4dvh, 32px); left: clamp(20px, 3vw, 40px); display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #fff;
   font: 500 20px/1 var(--hud-font); letter-spacing: -.025em; }
 .entry-brand .core-mark { width: 26px; height: 28px; color: #fff; }
-.entry-tools { position: absolute; z-index: 3; top: clamp(16px, 4dvh, 32px); right: clamp(12px, 3vw, 40px); }
-.entry-tools .hud-btn { color: rgb(255 255 255 / .72); }
-.entry-tools .hud-btn:hover { color: #fff; background: rgb(255 255 255 / .12); }
+.entry-tools { position: absolute; z-index: 3; top: clamp(16px, 4dvh, 32px); right: clamp(12px, 3vw, 40px); opacity: .42; transition: opacity .25s; }
+.entry-tools:is(:hover, :focus-within) { opacity: 1; }
+.entry-tools .hud-btn { color: #fff; }
+.entry-tools .hud-btn:hover { background: rgb(255 255 255 / .12); }
 
 @media (max-width: 560px) {
   .entry-core { width: min(210px, 56vw); height: min(210px, 56vw); }
   .entry-core::before { inset: -22px; }
-  .entry-card { padding: 28px 20px 22px; }
-  .entry-card h2 { font-size: 24px; }
+  .entry-card { padding: 30px 22px 24px; }
+  .entry-card h2 { font-size: 24px; margin-bottom: 22px; }
 }
-@media (max-height: 520px) {
+@media (max-height: 540px) {
   .entry { padding: 12px; }
-  .entry-gate { gap: 14px; }
-  .entry-core { width: min(176px, 48dvh); height: min(176px, 48dvh); }
+  .entry-gate { gap: 24px; }
+  .entry-core { width: min(170px, 46dvh); height: min(170px, 46dvh); }
   .entry-core::before { inset: -16px; }
-  .entry-card { gap: 10px; padding: 18px 20px 14px; }
-  .entry-card h2 { font-size: 21px; margin-bottom: 2px; }
+  .entry-card { padding: 18px 20px 14px; }
+  .entry-card h2 { font-size: 20px; margin-bottom: 12px; }
+  .entry-divider { margin: 10px 0; }
+  .entry-submit { margin-top: 12px; min-height: 42px; }
+  .entry-quick, .ml-hud .entry-field input { min-height: 42px; }
+  .entry-note { margin-top: 10px; }
 }
 .core-preview[data-reduced-motion="true"] .entry *, .core-preview[data-reduced-motion="true"] .entry *::before { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .entry *, .entry *::before { animation: none !important; } }
