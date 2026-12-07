@@ -105,78 +105,77 @@
 
 ### 4.1 表面、线条、阴影、圆角
 
-| Token | `deep-space` | `cozy` | 用途 |
+| Token | `deep-space` | `cozy`（现代暖木建筑工作室） | 用途 |
 | --- | --- | --- | --- |
-| `--hud-bg` | `#03070b` | `#f3dfbd` | 背景未就绪时的底色 |
-| `--hud-bar` | 105° `rgb(10 18 24 / .78) → rgb(6 12 17 / .7)` | 180° `#74492b → #5b3820`（深木顶栏，见 4.3） | 顶栏、底部导航 |
-| `--hud-surface` | 130° `rgb(30 45 54 / .78) → rgb(14 24 31 / .84) → rgb(22 34 42 / .8)` + 面板 `blur(8px)` | 160° `#fdf3de → #f4e3c2`（羊皮纸） | 面板 `.hud-panel` |
-| `--hud-surface-flat` | `rgb(14 25 32 / .86)` | `#f7e9cc` | 列表头、工具按钮底 |
-| `--hud-surface-raised` | `#13212b` | `#fcf2dd` | 弹窗 |
-| `--hud-glass` | `rgb(7 14 19 / .78)` | `rgb(252 242 221 / .94)`（无 backdrop blur） | 浮在场景上的面板 `.hud-glass` |
-| `--hud-field` | `#0a141a` | `#fffaf0` | 输入框 |
-| `--hud-hover` / `--hud-selected` | `#152a33` / `#142e37` | `#f0dcb4` / `#f5e6c6` | 悬停 / 选中底 |
-| `--hud-media` | 径向 `#243a46 → #111e26` | 径向 `#fbefd6 → #efd8ae` | 图片容器底 |
-| `--hud-line` | `#31434c` | `#dcc195` | 装饰分隔线 |
-| `--hud-line-strong` | `#4b6471` | `#bf9663` | 面板边框 |
-| `--hud-line-control` | `#5b919e` | `#9a7148` | 可操作控件边框 |
-| `--hud-shadow-panel` | `inset 0 1px #83959e45, 3px 4px #1b2932, 4px 5px #4b647177, 8px 11px 19px #0005` | `0 2px 0 #bf9663, 0 10px 24px rgb(70 40 18 / .22)` | 面板立体感 |
-| `--hud-shadow-float` | `inset 0 1px #83959e2e, 0 10px 28px #0009` | `0 3px 0 rgb(150 105 60 / .45), 0 10px 24px rgb(70 40 18 / .25)` | 浮层、弹窗 |
-| `--hud-scrim` | `rgb(2 6 9 / .72)` | `rgb(52 30 14 / .5)` | 模态遮罩 |
-| `--hud-radius` / `--hud-radius-field` | 2px / 3px | 8px / 6px | 面板、按钮、弹窗 / 输入框圆角；只能通过 Token 改变 |
+| `--hud-bg` | `#03070b` | `#ece4d8` | 背景未就绪时的底色 |
+| `--hud-bar` | 105° `rgb(10 18 24 / .78) → rgb(6 12 17 / .7)` | `rgb(252 249 243 / .90)`（暖白磨砂） | 顶栏、底部导航 |
+| `--hud-surface` | 130° `rgb(30 45 54 / .78) → rgb(14 24 31 / .84) → rgb(22 34 42 / .8)` + 面板 `blur(8px)` | 165° `#fffdf9 → #f7f2e9` | 面板 `.hud-panel` |
+| `--hud-surface-flat` | `rgb(14 25 32 / .86)` | `#faf6ee` | 列表头、工具按钮底 |
+| `--hud-surface-raised` | `#13212b` | `#fffdf9` | 弹窗 |
+| `--hud-glass` | `rgb(7 14 19 / .78)` | `rgb(255 252 247 / .86)` + `blur(18px)` | 浮在场景上的胶囊与右侧渐进抽屉 |
+| `--hud-field` | `#0a141a` | `#ffffff` | 输入框 |
+| `--hud-hover` / `--hud-selected` | `#152a33` / `#142e37` | `#f1e9dc` / `#e6f0ee` | 悬停 / 选中底 |
+| `--hud-media` | 径向 `#243a46 → #111e26` | 径向 `#faf6ee → #ece3d5` | 图片容器底 |
+| `--hud-line` | `#31434c` | `#e2d8c8` | 装饰分隔线 |
+| `--hud-line-strong` | `#4b6471` | `#cfc1ad` | 面板边框 |
+| `--hud-line-control` | `#5b919e` | `#8c7a64` | 可操作控件边框（≥ 3.28:1） |
+| `--hud-shadow-panel` | `inset 0 1px #83959e45, 3px 4px #1b2932, 4px 5px #4b647177, 8px 11px 19px #0005` | `0 1px 2px rgb(40 30 18 / .06), 0 12px 32px rgb(40 30 18 / .08)` | 面板立体感 |
+| `--hud-shadow-float` | `inset 0 1px #83959e2e, 0 10px 28px #0009` | `0 2px 6px rgb(40 30 18 / .06), 0 16px 38px rgb(40 30 18 / .12)` | 浮层、弹窗 |
+| `--hud-scrim` | `rgb(2 6 9 / .72)` | `rgb(32 25 18 / .38)` | 模态遮罩 |
+| `--hud-radius` / `--hud-radius-field` | 2px / 3px | 12px / 10px | 面板、按钮、弹窗 / 输入框圆角；只能通过 Token 改变 |
 | `--hud-scheme` / `color-scheme` | `dark` | `light` | 原生控件配色 |
 
 ### 4.2 文字与信号
 
 | Token | `deep-space` | `cozy` | 用途 |
 | --- | --- | --- | --- |
-| `--hud-text-strong` | `#eef8fa` | `#2b1b0f` | 页面标题 |
-| `--hud-text` | `#e3f6f7` | `#3f2b1c` | 正文 |
-| `--hud-text-muted` | `#a0b2ba` | `#684e37` | 说明、未选中标签 |
-| `--hud-text-faint` | `#7f939c` | `#7a5d42` | 眉标、快捷键；不放在 hover / selected 底上 |
-| `--hud-accent` / `--hud-accent-soft` | `#7be8f0`（冷青）/ `rgb(123 232 240 / .14)` | `#22665a`（池塘青）/ `rgb(34 102 90 / .14)` | 焦点、选中、链接、可交互提示 |
-| `--hud-energy` | `#ffb05e` | `#a8531d` | 收藏、点火等能量信号（当前只用于衣橱收藏态，属 deep-space；cozy 值为备用） |
-| `--hud-energy-gradient` | 115° `#ffc982 → #f6a858` | 115° `#f7b56c → #e7843d` | 主操作按钮底 |
-| `--hud-energy-fg` | `#261706` | `#2b1606` | 主操作文字 |
-| `--hud-primary-ring` | `#18363a` | `#fff3d6` | 主操作按钮焦点环 |
-| `--hud-danger` / `--hud-danger-soft` | `#ff9f90` / `#3a2422` | `#a8402b` / `#f6d6c9` | 危险（须配文字或图标） |
-| `--hud-success` | `#9fe0b0` | `#2f6b39` | 成功（须配文字或图标） |
+| `--hud-text-strong` | `#eef8fa` | `#1b1510` | 页面标题 |
+| `--hud-text` | `#e3f6f7` | `#2c241d` | 正文 |
+| `--hud-text-muted` | `#a0b2ba` | `#5c5044` | 说明、未选中标签 |
+| `--hud-text-faint` | `#7f939c` | `#6f6153` | 眉标、快捷键 |
+| `--hud-accent` / `--hud-accent-soft` | `#7be8f0`（冷青）/ `rgb(123 232 240 / .14)` | `#186257`（松石青）/ `rgb(24 98 87 / .12)` | 焦点、选中、链接、可交互提示 |
+| `--hud-energy` | `#ffb05e` | `#186257` | 主操作信号 |
+| `--hud-energy-gradient` | 115° `#ffc982 → #f6a858` | 135° `#1d6f63 → #15564c` | 主操作按钮底 |
+| `--hud-energy-fg` | `#261706` | `#ffffff` | 主操作文字 |
+| `--hud-primary-ring` | `#18363a` | `#c8ece5` | 主操作按钮焦点环 |
+| `--hud-danger` / `--hud-danger-soft` | `#ff9f90` / `#3a2422` | `#b43c2a` / `#fae4df` | 危险（须配文字或图标） |
+| `--hud-success` | `#9fe0b0` | `#1f6b47` | 成功（须配文字或图标） |
 | `--hud-focus` / `--hud-focus-halo` | 规划中 | 规划中 | 双色焦点环，见 3.4 |
-| `--hud-energy-edge` | 规划中 | 规划中 | cozy 主操作边线（用于提升按钮轮廓对比度） |
+| `--hud-energy-edge` | 规划中 | 规划中 | 主操作边线 |
 
-### 4.3 cozy 木质顶栏与底部导航
+### 4.3 cozy 暖白磨砂顶栏与底部导航
 
-cozy 的顶栏 `.hud-header` 与移动端底部导航 `.hud-tabbar` 同为深木色，在 `:is(.hud-header, .hud-tabbar)` 作用域内反白覆盖：`--hud-text #fbefd6`、`--hud-text-strong #fff7e6`、`--hud-text-muted #f0d8b4`、`--hud-line #8d603c`、`--hud-line-strong #a87a52`、`--hud-hover #7d5232`、`--hud-accent #ffd27a`、`--hud-accent-soft #462a16`（深木凹槽，用于底部导航当前项）；顶栏阴影 `0 3px 0 #3e2513, 0 6px 14px rgb(40 20 8 / .35)`，底部导航阴影 `0 -2px 0 #3e2513, 0 -6px 14px rgb(40 20 8 / .28)`。面板刻度线 `::before` 保持 2px 圆角。
+cozy 的顶栏 `.hud-header` 与移动端底部导航 `.hud-tabbar` 统一使用高明度暖白磨砂表面（`rgb(252 249 243 / .90)`），搭配深棕墨色文字（`--hud-text #2c241d`、`--hud-text-muted #5b4f43`）与松石青当前项（`--hud-accent #186257`、`--hud-accent-soft rgb(24 98 87 / .12)`），使 3D 暖木工作室与家具画廊的视觉呼吸感无缝贯通。
 
 ### 4.4 背景 Token
 
 | Token | `deep-space` | `cozy` |
 | --- | --- | --- |
-| `--world-sky` | 径向 `#0b1a24 → #04080d → #010204`（底部发光的深空） | 180° `#ffdca6 → #f9b984 → #e48d72 → #9b6a86`（黄昏） |
-| `--world-nebula` | 青、琥珀、蓝三团低透明度星云径向渐变，60s 缓慢漂移 | 右上暖色太阳光晕 + 两条浅色云带 |
+| `--world-sky` | 径向 `#0b1a24 → #04080d → #010204`（底部发光的深空；入口叠加流转写实 MP4） | 径向 `#f4efe6 → #e9e1d4 → #dcd0be`（建筑暖沙工作室底） |
+| `--world-nebula` | 青、琥珀、蓝三团低透明度星云径向渐变，60s 缓慢漂移 | 右上柔暖天光 + 左下微暖漫反射 |
 
-- 背景由 `WorldBackdrop`（`--world-sky` + `--world-nebula` + canvas 星场 / 浮尘）绘制；模块工作区中星云漂移停止，减少动态效果时全部静止。
-- 场景内容（VESPER 核心为内联 SVG；收纳箱为 three.js 像素小屋）属于第 7 节「内容画面」，不设 Token。
+- 背景由 `WorldBackdrop`（`--world-sky` + `--world-nebula` + canvas 星场 / 浮尘）绘制；入口屏由 `VesperEntry` 叠加本地写实世界循环 MP4（减少动态效果时回退静态海报帧）；模块工作区中星云漂移停止。
+- 场景内容（VESPER 纳米光弧环内联 SVG；收纳箱 Three.js PBR 现代暖木 3D 工作室）属于第 7 节「内容画面」，不设 Token。
 - 正文不得直接放在 `--world-sky` 或 3D 画布上；必须放在 `.hud-panel` / `.hud-glass` 等高不透明衬底内。
 
 ### 4.5 对比度证据
 
-按上表实际色值计算（WCAG 2.x 相对亮度；半透明表面按叠加在 `--hud-bg` / 天空上的结果计算）。
+按上表实际色值计算（WCAG 2.x 相对亮度；半透明表面按叠加在 `--hud-bg` 上的结果计算）。
 
 | 检查对象 | `deep-space` 最不利 | `cozy` 最不利 | 门槛 | 结论 |
 | --- | --- | --- | --- | --- |
-| text / 全部表面 | 12.73（selected） | 9.91（hover） | 4.5 | 通过 |
-| text-muted / 全部表面 | 6.49（selected） | 5.71（hover） | 4.5 | 通过 |
-| text-faint / 非 hover、selected 表面 | 4.89（surface 首停点） | 4.64（bg） | 4.5 | 通过；在 selected 上 deep-space 4.44、在 hover 上 cozy 4.49，**不得放在 hover / selected 底上** |
-| accent / 全部表面 | 9.92（selected） | 5.01（hover） | 4.5 | 通过 |
-| danger / 全部表面 | 7.19（selected） | 4.54（hover） | 4.5 | 通过 |
-| success / 全部表面 | 9.33（selected） | 4.75（hover） | 4.5 | 通过 |
-| energy-fg / energy 渐变 | 8.83（`#f6a858`） | 6.36（`#e7843d`） | 4.5 | 通过 |
-| energy（图标）/ 表面 | 8.29（surface 首停点）—— 收藏态实际使用处 | 3.98（hover）；作为文字时 bg 4.11、surface 末端 4.24、selected 4.34、flat 4.46 < 4.5 | 3（非文字）/ 4.5（文字） | 通过（作为图标）；cozy energy **不得作为正文文字** |
-| line-control / 全部表面 | 4.06（selected） | 3.23（hover） | 3 | 通过 |
-| cozy 顶栏文字 / 深木 | — | muted 5.56、accent 5.40 | 4.5 | 通过 |
-| 底部导航 `.hud-tabbar` 文字 / `--hud-bar` | muted 8.74；当前项 accent / accent-soft 9.90 | muted 5.56（`#74492b`）；当前项 accent / `#462a16` 9.20 | 4.5 | 通过 |
+| text-strong / 全部表面 | 14.40（selected） | 14.34（bg） | 4.5 | 通过 |
+| text / 全部表面 | 12.73（selected） | 12.09（bg） | 4.5 | 通过 |
+| text-muted / 全部表面 | 6.49（selected） | 6.20（bg） | 4.5 | 通过 |
+| text-faint / 表面 | 4.89（surface 首停点） | 4.74（bg） | 4.5 | 通过（deep-space 不放在 selected 上） |
+| accent / 全部表面 | 9.92（selected） | 5.70（bg） | 4.5 | 通过 |
+| danger / 全部表面 | 7.19（selected） | 4.60（bg） | 4.5 | 通过 |
+| success / 全部表面 | 9.33（selected） | 5.12（bg） | 4.5 | 通过 |
+| energy-fg / energy 渐变 | 8.83（`#f6a858`） | 5.99（`#1d6f63`） / 8.51（`#15564c`） | 4.5 | 通过 |
+| line-control / 全部表面 | 4.06（selected） | 3.28（bg） / 3.43（hover） | 3 | 通过 |
+| 顶栏与底部导航 `.hud-tabbar` | muted 8.74；当前项 accent / accent-soft 9.90 | muted 7.56（`#fcf9f3`）；当前项 accent / `#e6efed` 6.13 | 4.5 | 通过 |
 
-「全部表面」= bg、surface 渐变各停点、surface-flat、surface-raised、glass、field、hover、selected（及 cozy 顶栏与底部导航单独计算）。修改任一色值必须重算并更新本表与[设计验收](design-acceptance.md)。
+「全部表面」= bg、bar、surface 渐变各停点、surface-flat、surface-raised、glass、field、hover、selected。修改任一色值必须重算并更新本表与[设计验收](design-acceptance.md)。
 
 ## 5. 共享组件类
 

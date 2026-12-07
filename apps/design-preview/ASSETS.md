@@ -1,12 +1,15 @@
 # 素材与字体来源
 
-## VESPER 入口与模块总览
+## VESPER 入口、流转世界与模块总览
 
-入口的 VESPER 能源核心（方舟反应堆造型）完全由界面内 SVG 绘制（`src/entry/VesperEntry.tsx`），深空星场与收纳箱暖色光尘由 canvas 实时绘制（`src/system/WorldBackdrop.tsx`），不依赖位图。旧版「光启核心」反应堆位图已于 2026-12 移除。
+入口的 **VESPER 纳米光弧环核心**（Mark 85 极简光学）由界面内 SVG 绘制（`src/entry/VesperEntry.tsx`），配合 Atlas 风格的 `224×224` 双轨圆形入口。点击核心后淡入 430px 无模糊高光半透明登录卡，背景播放本地预烘焙的无缝循环写实世界视频（`public/assets/vesper-worlds.mp4`，1280×720 / 30fps / 24s / H.264，静态首帧 `public/assets/vesper-worlds-poster.jpg` 供减少动态效果时回退），串联云海崖顶神殿、高山峡谷瀑布、古典万神殿穹顶与极光冰川镜湖 4 个写实人文与自然场景及高斯粒子+透视线框转场。
+
+「我的收纳箱」3D 现代暖木工作室（`src/storage/studioScene.ts`）使用程序化 Canvas PBR 木纹、洞洞板孔阵、编织地毯纹理与实时阴影，不依赖外部像素贴图。
 
 模块总览的衣橱卡片从一张横向图集中取出三个模块视图，于 2026-11-18 使用内置 ImageGen 生成，转换为本地 WebP。
 
 - [三个全息模块的图集](public/assets/module-holograms.webp)
+- [VESPER 写实世界循环视频](public/assets/vesper-worlds.mp4) · [静态海报帧](public/assets/vesper-worlds-poster.jpg)
 
 <details><summary>生成提示词</summary>
 

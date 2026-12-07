@@ -15,21 +15,22 @@
 
 ## 2. 我的收纳箱（IndexedDB `mylife-home-storage`）
 
-仓库 `homes` 中以键 `home` 保存一份完整文档：
+仓库 `homes` 中以键 `home` 保存一份完整文档，读取时通过 `normalizeHome()` 自动兼容旧版单柜结构：
 
 ```text
-Home    { version: 1, revision, rooms: Room[] }
-Room    { id, name, cabinet: Cabinet, world: World }
-Cabinet { id, name, width, turn, finish: 'honey' | 'sage' | 'cherry', drawers: Drawer[] }
-Drawer  { id, items: Item[] }
-Item    { id, name, note, photo?（data URL：jpeg/png/webp/gif）, sample?, updatedAt? }
-World   { blocks: [x, y, z, material][], chest: [x, z], chestY }   // 建造模式布局
+Home      { version: 1, revision, rooms: Room[] }
+Room      { id, name, kind?: '3d' | 'photo', photo?, furniture?: Furniture[], cabinet, world }
+Furniture { id, name, kind: 'bookcase' | 'sideboard' | 'pegboard' | 'cart' | 'trunk',
+            finish: 'oak' | 'walnut' | 'linen' | 'sage', x, z, turn, hx?, hy?, drawers: Drawer[] }
+Drawer    { id, name?, items: Item[], boxes?: SubBox[] }
+SubBox    { id, name, items: Item[] }                                // 盒中套盒
+Item      { id, name, note, quantity?, photo?（压缩 data URL）, sample?, updatedAt? }
 ```
 
 - `revision` 每次写入 +1，用于多标签页同步与冲突判断；读改写在同一事务。
-- 位置路径「我的家 › 房间 › 柜子 › 抽屉」由结构推导，不单独存储。
-- 导入旧版独立记录：校验结构与图片格式，任一字段损坏即整份拒绝；物品按 `id` 去重。
-- 减少抽屉数量时，被移除抽屉中的物品迁移到保留的抽屉。
+- 位置路径「我的家 › 房间 › 家具 › 隔层（› 子收纳盒）」由结构推导，不单独存储；每个隔层与子收纳盒均有独立 `id`，可被全屋搜索和 `#storage/locate/<room>/<slot>/<item>` 统一定位。
+- 导入旧版独立记录：校验结构与图片格式，任一字段损坏即整份拒绝；物品按 `id` 去重，房间自动升级为多家具格式且保留原始 `world` 布局记录。
+- 减少隔层数量时，被移除层中的物品与子收纳盒自动迁移到保留的最末层。
 
 ## 3. 本机资料（localStorage `mylife.profile`）
 
