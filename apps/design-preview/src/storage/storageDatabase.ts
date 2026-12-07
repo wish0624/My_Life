@@ -1,4 +1,4 @@
-import { initialHome } from './inventory';
+import { initialHome, normalizeHome } from './inventory';
 import type { Home } from './inventory';
 
 let connection: Promise<IDBDatabase> | undefined;
@@ -29,7 +29,7 @@ export async function accessHome(edit?: (home: Home) => boolean | void): Promise
     let cause: unknown;
     request.onsuccess = () => {
       try {
-        result = request.result ?? initialHome();
+        result = normalizeHome(request.result ?? initialHome());
         if (result.version !== 1) throw new Error('请用新版 ML 打开这份收纳记录。');
         if (edit && edit(result) !== false) {
           result.revision++;

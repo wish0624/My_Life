@@ -31,7 +31,7 @@
   radial-gradient(1px 1px at 12% 22%, #fff, transparent), radial-gradient(1px 1px at 72% 14%, #dff, transparent), radial-gradient(1.5px 1.5px at 86% 62%, #fff, transparent),
   radial-gradient(1px 1px at 34% 78%, #cfe, transparent), radial-gradient(1px 1px at 55% 40%, #fff, transparent), radial-gradient(1px 1px at 20% 60%, #bdf, transparent),
   radial-gradient(ellipse at 50% 60%, rgb(60 160 180 / .22), transparent 60%), #03080c; }
-.module-window[data-world="cozy"] { background: radial-gradient(circle at 80% 18%, rgb(255 244 210 / .9), transparent 22%), linear-gradient(180deg, #ffdca6, #f6a97d 55%, #a46f88); }
+.module-window[data-world="cozy"] { background: radial-gradient(circle at 76% 20%, rgb(255 251 242 / .92), transparent 34%), linear-gradient(165deg, #f3ede2, #e5dac9 58%, #d4c4ae); }
 .module-hologram { display: block; animation: project-in .45s both; transition: transform .38s var(--hud-ease), opacity .38s; }
 @keyframes project-in { from { opacity: .1; clip-path: inset(70% 0 0); } to { opacity: 1; clip-path: inset(0); } }
 .card-wardrobe .module-window { grid-template-columns: repeat(3, auto); justify-content: center; }

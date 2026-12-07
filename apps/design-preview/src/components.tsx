@@ -3,7 +3,8 @@ import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
 export type Theme = 'light' | 'dark';
 export type IconName = 'arrow' | 'chevron' | 'check' | 'close' | 'menu' | 'hanger' | 'grid' | 'sun' | 'moon' | 'spark' | 'user' | 'plus' | 'refresh' | 'layers' | 'search'
-  | 'minus' | 'undo' | 'focus' | 'more' | 'home' | 'box' | 'floor' | 'stone' | 'wall' | 'window' | 'plant' | 'lantern' | 'cabinet' | 'erase';
+  | 'minus' | 'undo' | 'focus' | 'more' | 'home' | 'box' | 'floor' | 'stone' | 'wall' | 'window' | 'plant' | 'lantern' | 'cabinet' | 'erase'
+  | 'cube' | 'gallery' | 'camera' | 'trash' | 'edit' | 'folder' | 'sliders';
 const paths: Record<IconName, ReactNode> = {
   // HUD 视觉系统：统一 24px 网格、1.75 线宽、圆头线性图标。
   minus: <path d="M5 12h14" />,
@@ -35,6 +36,13 @@ const paths: Record<IconName, ReactNode> = {
   plus: <path d="M12 5v14M5 12h14" />,
   refresh: <><path d="M20 7v5h-5M4 17v-5h5" /><path d="M6 6a8 8 0 0 1 14 6M4 12a8 8 0 0 0 14 6" /></>,
   layers: <><path d="m12 3 9 5-9 5-9-5 9-5ZM3 12l9 5 9-5M3 16l9 5 9-5" /></>,
+  cube: <><path d="m12 3 8.5 4.8v8.4L12 21l-8.5-4.8V7.8L12 3Z" /><path d="M12 12.2 20.5 7.8M12 12.2 3.5 7.8M12 12.2V21" /></>,
+  gallery: <><rect x="3" y="4" width="8" height="7" rx="1.5" /><rect x="13" y="4" width="8" height="7" rx="1.5" /><rect x="3" y="13" width="8" height="7" rx="1.5" /><rect x="13" y="13" width="8" height="7" rx="1.5" /></>,
+  camera: <><path d="M4 8.5A2.5 2.5 0 0 1 6.5 6h2l1.2-2h4.6l1.2 2h2A2.5 2.5 0 0 1 20 8.5v9a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 17.5v-9Z" /><circle cx="12" cy="13" r="3.2" /></>,
+  trash: <><path d="M4 7h16M9 7V4.5A1.5 1.5 0 0 1 10.5 3h3A1.5 1.5 0 0 1 15 4.5V7M6.5 7l1 13a1.5 1.5 0 0 0 1.5 1.4h6a1.5 1.5 0 0 0 1.5-1.4l1-13" /><path d="M10 11v6M14 11v6" /></>,
+  edit: <><path d="M14.5 4.5 19.5 9.5 8 21H3v-5L14.5 4.5Z" /><path d="m12 7 5 5" /></>,
+  folder: <><path d="M3 7.5A2 2 0 0 1 5 5.5h4.2l2 2H19a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-10Z" /></>,
+  sliders: <><path d="M4 7h10M18 7h2M4 17h4M12 17h8" /><circle cx="16" cy="7" r="2" /><circle cx="10" cy="17" r="2" /></>,
 };
 export function Icon({ name, size = 20 }: { name: IconName; size?: number }) {
   return <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;

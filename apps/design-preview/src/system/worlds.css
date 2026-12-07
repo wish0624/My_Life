@@ -1,7 +1,7 @@
 /*
  * 模块世界（World）层：在共享的 HUD 组件之上，按模块切换背景与色温。
  * - deep-space：我的衣橱 / 入口 / 总览。深空星场 + 冷青光，面板半透明。
- * - cozy：我的收纳箱。黄昏暖光 + 木质顶栏 + 羊皮纸面板（星露谷 / 动森的温暖感）。
+ * - cozy：我的收纳箱。建筑感暖沙原木工作室（暖白磨砂玻璃 + 胡桃橡木 + 松石青交互强调），留白克制、高对比易读。
  * 组件结构、交互规则、字体不变；只覆盖 --hud-* 语义 Token。文字对比度 ≥ 4.5:1。
  */
 .ml-hud { --hud-scheme: dark; --hud-danger-soft: #3a2422; --hud-primary-ring: #18363a;
@@ -28,57 +28,62 @@
 }
 .ml-hud[data-world="deep-space"] .hud-panel { backdrop-filter: blur(8px) saturate(1.1); -webkit-backdrop-filter: blur(8px) saturate(1.1); }
 
-/* ---- 暖色田园 ---- */
+/* ---- 现代暖木建筑工作室（我的收纳箱：图 1 精致立体空间 × 图 3 极简画廊） ---- */
 .ml-hud[data-world="cozy"] {
-  --world-sky: linear-gradient(180deg, #ffdca6 0%, #f9b984 34%, #e48d72 62%, #9b6a86 100%);
-  --world-nebula: radial-gradient(circle at 78% 18%, rgb(255 244 210 / .85), rgb(255 220 150 / .35) 10%, transparent 26%),
-    radial-gradient(ellipse 60% 20% at 30% 30%, rgb(255 255 255 / .28), transparent 70%),
-    radial-gradient(ellipse 50% 16% at 70% 44%, rgb(255 236 214 / .22), transparent 70%);
+  --world-sky: radial-gradient(ellipse 80% 70% at 50% 42%, #f4efe6 0%, #e9e1d4 54%, #dcd0be 100%);
+  --world-nebula: radial-gradient(circle at 78% 16%, rgb(255 251 242 / .72), transparent 36%),
+    radial-gradient(ellipse 58% 36% at 24% 82%, rgb(206 184 156 / .28), transparent 70%);
   --hud-scheme: light;
-  --hud-bg: #f3dfbd;
-  --hud-bar: linear-gradient(180deg, #74492b, #5b3820);
-  --hud-surface: linear-gradient(160deg, #fdf3de, #f4e3c2);
-  --hud-surface-flat: #f7e9cc;
-  --hud-surface-raised: #fcf2dd;
-  --hud-glass: rgb(252 242 221 / .94);
-  --hud-field: #fffaf0;
-  --hud-hover: #f0dcb4;
-  --hud-selected: #f5e6c6;
-  --hud-media: radial-gradient(ellipse at center, #fbefd6, #efd8ae 80%);
-  --hud-scrim: rgb(52 30 14 / .5);
-  --hud-line: #dcc195;
-  --hud-line-strong: #bf9663;
-  --hud-line-control: #9a7148;
-  --hud-text: #3f2b1c;
-  --hud-text-strong: #2b1b0f;
-  --hud-text-muted: #684e37;
-  --hud-text-faint: #7a5d42;
-  --hud-accent: #22665a;
-  --hud-accent-soft: rgb(34 102 90 / .14);
-  --hud-energy: #a8531d;
-  --hud-energy-gradient: linear-gradient(115deg, #f7b56c, #e7843d);
-  --hud-energy-fg: #2b1606;
-  --hud-danger: #a8402b;
-  --hud-danger-soft: #f6d6c9;
-  --hud-success: #2f6b39;
-  --hud-primary-ring: #fff3d6;
-  --hud-radius: 8px;
-  --hud-radius-field: 6px;
-  --hud-shadow-panel: 0 2px 0 #bf9663, 0 10px 24px rgb(70 40 18 / .22);
-  --hud-shadow-float: 0 3px 0 rgb(150 105 60 / .45), 0 10px 24px rgb(70 40 18 / .25);
+  --hud-bg: #ece4d8;
+  --hud-bar: rgb(252 249 243 / .90);
+  --hud-surface: linear-gradient(165deg, #fffdf9, #f7f2e9);
+  --hud-surface-flat: #faf6ee;
+  --hud-surface-raised: #fffdf9;
+  --hud-glass: rgb(255 252 247 / .86);
+  --hud-field: #ffffff;
+  --hud-hover: #f1e9dc;
+  --hud-selected: #e6f0ee;
+  --hud-media: radial-gradient(ellipse at center, #faf6ee, #ece3d5 85%);
+  --hud-scrim: rgb(32 25 18 / .38);
+  --hud-line: #e2d8c8;
+  --hud-line-strong: #cfc1ad;
+  --hud-line-control: #8c7a64;
+  --hud-text: #2c241d;
+  --hud-text-strong: #1b1510;
+  --hud-text-muted: #5c5044;
+  --hud-text-faint: #6f6153;
+  --hud-accent: #186257;
+  --hud-accent-soft: rgb(24 98 87 / .12);
+  --hud-energy: #186257;
+  --hud-energy-gradient: linear-gradient(135deg, #1d6f63, #15564c);
+  --hud-energy-fg: #ffffff;
+  --hud-danger: #b43c2a;
+  --hud-danger-soft: #fae4df;
+  --hud-success: #1f6b47;
+  --hud-primary-ring: #c8ece5;
+  --hud-radius: 12px;
+  --hud-radius-field: 10px;
+  --hud-blur: blur(18px) saturate(1.18);
+  --hud-shadow-panel: 0 1px 2px rgb(40 30 18 / .06), 0 12px 32px rgb(40 30 18 / .08);
+  --hud-shadow-float: 0 2px 6px rgb(40 30 18 / .06), 0 16px 38px rgb(40 30 18 / .12);
   --hud-grid: linear-gradient(transparent, transparent);
   --hud-stage: transparent;
-  --module-tint: #e7843d;
+  --module-tint: #b07442;
   color-scheme: light;
 }
-/* 木质顶栏与底部导航：文字反白，当前项用深木凹槽保证对比度 */
-.ml-hud[data-world="cozy"] :is(.hud-header, .hud-tabbar) { --hud-text: #fbefd6; --hud-text-strong: #fff7e6; --hud-text-muted: #f0d8b4; --hud-line: #8d603c; --hud-line-strong: #a87a52;
-  --hud-hover: #7d5232; --hud-accent: #ffd27a; --hud-accent-soft: #462a16; color: var(--hud-text); }
-.ml-hud[data-world="cozy"] .hud-header { box-shadow: 0 3px 0 #3e2513, 0 6px 14px rgb(40 20 8 / .35); }
-.ml-hud[data-world="cozy"] .hud-tabbar { box-shadow: 0 -2px 0 #3e2513, 0 -6px 14px rgb(40 20 8 / .28); }
-.ml-hud[data-world="cozy"] .hud-panel::before, .ml-hud[data-world="cozy"] .dialog::before { border-radius: 2px; }
-.ml-hud[data-world="cozy"] .hud-glass { backdrop-filter: none; -webkit-backdrop-filter: none; }
-.ml-hud[data-world="cozy"] .hud-chip { background: #fffaf0; }
+/* 暖白磨砂顶栏与底部导航：高对比深棕墨色 + 松石青强调（对比度 > 6:1） */
+.ml-hud[data-world="cozy"] :is(.hud-header, .hud-tabbar) {
+  --hud-text: #2c241d; --hud-text-strong: #1b1510; --hud-text-muted: #5b4f43;
+  --hud-line: #e2d8c8; --hud-line-strong: #cfc1ad;
+  --hud-hover: #efe7da; --hud-accent: #186257; --hud-accent-soft: rgb(24 98 87 / .12);
+  color: var(--hud-text);
+}
+.ml-hud[data-world="cozy"] .hud-header { box-shadow: 0 1px 0 rgb(40 30 18 / .06); }
+.ml-hud[data-world="cozy"] .hud-tabbar { box-shadow: 0 -1px 0 rgb(40 30 18 / .06); }
+.ml-hud[data-world="cozy"] .hud-btn--primary { border-radius: 10px; clip-path: none; box-shadow: 0 4px 12px rgb(24 98 87 / .22); }
+.ml-hud[data-world="cozy"] .hud-panel::before, .ml-hud[data-world="cozy"] .dialog::before { display: none; }
+.ml-hud[data-world="cozy"] .dialog { border-radius: 18px; }
+.ml-hud[data-world="cozy"] .hud-chip { background: #ffffff; border-radius: 999px; padding: 2px 9px; }
 
 @media (prefers-reduced-motion: reduce) { .world-nebula { animation: none; } }
 .core-preview[data-reduced-motion="true"] .world-nebula { animation: none; }

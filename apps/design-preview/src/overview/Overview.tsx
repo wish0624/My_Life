@@ -12,7 +12,7 @@ import './overview.css';
 export type ModuleId = 'wardrobe' | 'storage';
 export const modules: { id: ModuleId; name: string; areas: string; icon: IconName }[] = [
   { id: 'wardrobe', name: '我的衣橱', areas: '衣物 · 形象 · 穿搭', icon: 'hanger' },
-  { id: 'storage', name: '我的收纳箱', areas: '房间 · 柜子 · 抽屉', icon: 'box' },
+  { id: 'storage', name: '我的收纳箱', areas: '3D 空间 · 画廊 · 盒中套盒', icon: 'box' },
 ];
 const locateHash = (roomId: string, drawerId: string, itemId: string) => `#storage/locate/${roomId}/${drawerId}/${itemId}`;
 

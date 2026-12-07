@@ -1,48 +1,104 @@
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import type { RefObject } from 'react';
-import { makeRoomScene } from './roomScene.js';
-import type { RoomScene } from './roomScene.js';
-import type { Room } from './inventory';
-import type { Point, Tool } from './roomLayout';
+import { furnitureEntryCount, furnitureOf } from './inventory';
+import type { FurnitureKind, Room } from './inventory';
+import { makeStudioScene } from './studioScene';
+import type { AnchorProjection, StudioScene } from './studioScene';
 
 type Props = {
-  scene: RefObject<RoomScene | null>; room: Room; index: number; inspecting: boolean; building: boolean; tool: Tool;
-  openDrawer(index: number): void; place(tool: Tool, cell: Point): void;
+  scene: RefObject<StudioScene | null>;
+  room: Room;
+  selectedId: string | null;
+  activeLayerIndex: number;
+  inspecting: boolean;
+  arranging: boolean;
+  placingKind: FurnitureKind | null;
+  reducedMotion: boolean;
+  onSelectFurniture(id: string, layerIndex?: number): void;
+  onFloorClick(x: number, z: number): void;
 };
 
 export function RoomView(props: Props) {
-  const { scene, room, index, building, inspecting, tool } = props;
+  const { scene, room, selectedId, activeLayerIndex, inspecting, arranging, placingKind, reducedMotion } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
-  const pin = useRef<HTMLButtonElement>(null);
+  const pinEls = useRef(new Map<string, HTMLButtonElement>());
   const latest = useRef(props);
   const [error, setError] = useState(false);
   const [sceneVersion, setSceneVersion] = useState(0);
+  const list = furnitureOf(room);
+
   useLayoutEffect(() => { latest.current = props; });
+
   useEffect(() => {
-    // Starting on the next frame also avoids allocating a second context in StrictMode.
     const frame = requestAnimationFrame(() => {
       try {
-        scene.current = makeRoomScene(canvas.current!, pin.current!, {
-          select: i => latest.current.openDrawer(i), edit: (t, point) => latest.current.place(t, point),
-          error: () => setError(true),
+        scene.current = makeStudioScene(canvas.current!, {
+          onSelectFurniture: (id, layerIndex) => latest.current.onSelectFurniture(id, layerIndex),
+          onFloorClick: (x, z) => latest.current.onFloorClick(x, z),
+          onProject: (anchors: AnchorProjection[]) => {
+            for (const a of anchors) {
+              const el = pinEls.current.get(a.id);
+              if (!el) continue;
+              el.hidden = !a.visible;
+              if (a.visible) {
+                el.style.transform = `translate3d(${a.x.toFixed(1)}px, ${a.y.toFixed(1)}px, 0) translate(-50%, -100%)`;
+              }
+            }
+          },
+          onError: () => setError(true),
         });
         setSceneVersion(v => v + 1);
-      } catch { setError(true); }
+      } catch {
+        setError(true);
+      }
     });
-    return () => { cancelAnimationFrame(frame); scene.current?.dispose(); scene.current = null; };
+    return () => {
+      cancelAnimationFrame(frame);
+      scene.current?.dispose();
+      scene.current = null;
+    };
   }, [scene]);
+
   useLayoutEffect(() => {
-    scene.current?.tool(tool);
-    scene.current?.show({ cab: { ...room.cabinet, bays: room.cabinet.drawers.length }, world: room.world,
-      items: room.cabinet.drawers.flatMap((drawer, bay) => drawer.items.length ? [{ bay }] : []) }, index, building, inspecting);
-  }, [scene, room, sceneVersion, index, building, inspecting, tool]);
+    scene.current?.sync({
+      furniture: list,
+      selectedId,
+      activeLayerIndex,
+      inspecting,
+      arranging,
+      placingKind,
+      reducedMotion,
+    });
+  }, [scene, sceneVersion, list, selectedId, activeLayerIndex, inspecting, arranging, placingKind, reducedMotion]);
+
   useLayoutEffect(() => {
-    if (inspecting) scene.current?.face();
-    else scene.current?.back();
-  }, [scene, sceneVersion, inspecting, index, room.id, room.world, room.cabinet.turn]);
+    if (inspecting && selectedId) scene.current?.focusFurniture(selectedId);
+    else scene.current?.unfocus();
+  }, [scene, sceneVersion, inspecting, selectedId, room.id]);
+
   return <div className="storage-stage hud-stage">
-    <canvas ref={canvas} tabIndex={0} aria-label={room.name + '建造场景，点地面摆放物件，拖动旋转视角'} />
-    <button ref={pin} hidden className="storage-pin" onClick={() => props.openDrawer(index)}>{room.cabinet.name} · 打开</button>
-    {error && <p className="storage-graphics-note" role="status">3D 场景暂时无法显示。可以通过「全屋总览」打开抽屉，存放或查找物品。</p>}
+    <canvas ref={canvas} tabIndex={0} aria-label={`${room.name}立体空间，点击家具或光点查看收纳，拖动旋转视角`} />
+    <div className="storage-hotspots" aria-label="空间家具热点">
+      {list.map(f => {
+        const count = furnitureEntryCount(f);
+        const active = selectedId === f.id && (inspecting || arranging);
+        return <button
+          key={f.id}
+          type="button"
+          hidden
+          ref={el => { if (el) pinEls.current.set(f.id, el); else pinEls.current.delete(f.id); }}
+          className={'storage-hotspot' + (active ? ' is-active' : '')}
+          aria-pressed={active}
+          onClick={() => props.onSelectFurniture(f.id)}
+        >
+          <span className="storage-hotspot-orb" aria-hidden="true" />
+          <span className="storage-hotspot-pill">
+            <b>{f.name}</b>
+            <small>{count} 件</small>
+          </span>
+        </button>;
+      })}
+    </div>
+    {error && <p className="storage-graphics-note" role="status">3D 空间暂时无法渲染。你可以切换到右上角「家具画廊」继续优雅管理所有物品。</p>}
   </div>;
 }
