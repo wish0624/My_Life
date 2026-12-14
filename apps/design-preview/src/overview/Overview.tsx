@@ -1,10 +1,11 @@
+import { mediaUrl } from '../runtime';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { RefObject } from 'react';
 import { Icon } from '../components';
 import type { IconName } from '../components';
 import { allDrawers, homeName, searchDrawers } from '../storage/inventory';
 import type { Home } from '../storage/inventory';
-import { accessHome } from '../storage/storageDatabase';
+import { accessHome, onHomeChange } from '../storage/storageDatabase';
 import { blobUrl, useWardrobe } from '../wardrobe/useWardrobe';
 import { categoryName, searchGarments } from '../wardrobe/wardrobeDb';
 import './overview.css';
@@ -18,15 +19,17 @@ const locateHash = (roomId: string, drawerId: string, itemId: string) => `#stora
 
 function useHome() {
   const [home, setHome] = useState<Home | null>(null);
+  const [failed, setFailed] = useState(false);
   useEffect(() => {
     let live = true;
-    const load = () => accessHome().then(h => { if (live) setHome(h); }).catch(() => undefined);
+    const load = () => accessHome().then(h => {
+      if (live) { setHome(prev => prev && prev.revision > h.revision ? prev : h); setFailed(false); }
+    }).catch(() => { if (live) setFailed(true); });
     void load();
-    const ch = typeof BroadcastChannel !== 'undefined' ? new BroadcastChannel('mylife-home-storage') : null;
-    if (ch) ch.onmessage = () => void load();
-    return () => { live = false; ch?.close(); };
+    const off = onHomeChange(() => void load());
+    return () => { live = false; off(); };
   }, []);
-  return home;
+  return { home, failed };
 }
 function ago(t: number) {
   const s = (Date.now() - t) / 1000;
@@ -43,8 +46,8 @@ function greeting() {
 
 /** 模块总览：两个同级模块 + 跨模块全局搜索 + 快捷入口 + 最近活动。 */
 export function Overview({ name, titleRef }: { name?: string; titleRef: RefObject<HTMLHeadingElement | null> }) {
-  const { data } = useWardrobe();
-  const home = useHome();
+  const { data, error } = useWardrobe();
+  const { home, failed } = useHome();
   const [query, setQuery] = useState('');
   const search = useRef<HTMLInputElement>(null);
   const list = useRef<HTMLDivElement>(null);
@@ -76,8 +79,8 @@ export function Overview({ name, titleRef }: { name?: string; titleRef: RefObjec
   }, [data, home]);
 
   const counts: Record<ModuleId, string> = {
-    wardrobe: data ? `${data.garments.length} 件衣物 · ${data.outfits.length} 套搭配` : '读取中…',
-    storage: home ? `${home.rooms.length} 个房间 · ${allDrawers(home).reduce((n, d) => n + d.items.length, 0)} 件物品` : '读取中…',
+    wardrobe: error ? '读取失败，打开后重试' : data ? `${data.garments.length} 件衣物 · ${data.outfits.length} 套搭配` : '读取中…',
+    storage: failed ? '读取失败，打开后重试' : home ? `${home.rooms.length} 个房间 · ${allDrawers(home).reduce((n, d) => n + d.items.length, 0)} 件物品` : '读取中…',
   };
   const total = results ? results.garments.length + results.items.length : 0;
 
@@ -99,7 +102,7 @@ export function Overview({ name, titleRef }: { name?: string; titleRef: RefObjec
           {([['我的衣橱', results.garments, 'hanger'], ['我的收纳箱', results.items, 'box']] as const).map(([label, rows, icon]) => !!rows.length && <div key={label} className="ov-group">
             <h2 className="hud-eyebrow">{label}</h2>
             {rows.map(r => <a key={r.key} href={r.href} className="hud-row">
-              {r.thumb ? <img src={r.thumb} alt="" /> : <span className="ov-icon"><Icon name={icon} size={16} /></span>}
+              {r.thumb ? <img src={mediaUrl(r.thumb)} alt="" /> : <span className="ov-icon"><Icon name={icon} size={16} /></span>}
               <span><b>{r.title}</b><small>{r.sub}</small></span></a>)}
           </div>)}
         </div>}

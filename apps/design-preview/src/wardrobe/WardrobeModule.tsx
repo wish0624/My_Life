@@ -1,3 +1,4 @@
+import { hosted } from '../cloud';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Icon, Modal } from '../components';
@@ -35,7 +36,7 @@ export default function WardrobeModule({ view, focusItem, create, nonce }: { vie
   async function attempt(work: () => Promise<unknown>) {
     try { await work(); return true; } catch (e) { toast.show(e instanceof Error ? e.message : '保存失败，请重试。'); return false; }
   }
-  const toggleFavorite = (g: Garment) => attempt(() => put('garments', { ...g, favorite: !g.favorite, updatedAt: Date.now() }));
+  const toggleFavorite = (g: Garment) => attempt(() => put('garments', { ...g, favorite: !g.favorite, updatedAt: Date.now() }, g));
   const setDraft = (ids: string[]) => attempt(() => updateMeta(m => { m.draft = ids; }));
   const toggleDraft = (id: string) => setDraft(draft.includes(id) ? draft.filter(x => x !== id) : [...draft, id]);
   async function deleteGarment(g: Garment) {
@@ -73,7 +74,7 @@ export default function WardrobeModule({ view, focusItem, create, nonce }: { vie
         onOutfit={() => { if (!draft.includes(detail.id)) void toggleDraft(detail.id); setDialog(null); location.hash = 'wardrobe/outfit'; }} />
     </Modal>}
     {dialog?.type === 'edit' && <Modal title={dialog.garment ? '编辑衣物' : '加衣物'} theme="dark" onClose={() => setDialog(null)}>
-      <GarmentEditor garment={dialog.garment} onDone={saved => { setDialog(saved ? { type: 'detail', id: saved.id } : null); if (saved) toast.show('已保存到本机'); }} />
+      <GarmentEditor garment={dialog.garment} onDone={saved => { setDialog(saved ? { type: 'detail', id: saved.id } : null); if (saved) toast.show(hosted ? '已保存到账号' : '已保存到本机'); }} />
     </Modal>}
     {dialog?.type === 'save-outfit' && data && <Modal title="保存搭配" theme="dark" onClose={() => setDialog(null)}>
       <SaveOutfit count={draft.length} onSave={async name => {
@@ -199,12 +200,13 @@ function GarmentEditor({ garment, onDone }: { garment?: Garment; onDone: (saved?
       const saved: Garment = { id: garment?.id ?? newId(), favorite: garment?.favorite ?? false, createdAt: garment?.createdAt ?? now, updatedAt: now,
         name: name.trim(), category, color: color.trim(), seasons: picked, note: note.trim(), image, thumb,
         tags: tags.split(/[,，、\s]+/).map(t => t.trim()).filter(Boolean).slice(0, 8), sample: file ? undefined : garment?.sample };
-      await put('garments', saved);
+      await put('garments', saved, garment);
       onDone(saved);
     } catch (err) { setError(err instanceof Error ? err.message : '保存失败，请重试。'); setBusy(false); }
   }
   return <form className="hud-form wd-editor" onSubmit={submit} noValidate>
     <ImagePicker label="衣物照片" preview={preview} onPick={pick} />
+    {hosted && <small className="wd-muted">保存时会将压缩后的衣物照片上传到当前账号，供其他设备查看。</small>}
     <div className="wd-editor-fields">
       <label>名称<input value={name} onChange={e => setName(e.target.value)} maxLength={40} required aria-label="衣物名称" /></label>
       <div className="wd-row2">
@@ -236,20 +238,20 @@ function AvatarStudio({ data, attempt, toast }: { data: Snapshot; attempt: (w: (
       await updateMeta(m => { m.currentAvatar = avatar.id; });
     });
     setBusy(false);
-    if (ok) toast('已添加形象，仅保存在本机');
+    if (ok) toast(hosted ? '已添加形象并同步' : '已添加形象，仅保存在本机');
   }
   async function drop(a: Avatar) {
     if (!await attempt(async () => { await remove('avatars', a.id); if (data.meta.currentAvatar === a.id) await updateMeta(m => { m.currentAvatar = data.avatars.find(x => x.id !== a.id)?.id; }); })) return;
     toast(`已删除「${a.name}」`, { label: '撤销', run: () => void attempt(() => put('avatars', a)) });
   }
   return <>
-    <div className="work-toolbar">
+    <div className="work-toolbar wd-avatar-toolbar">
       <div className="hud-seg" role="group" aria-label="参考图视图">{['全身', '局部'].map((n, i) => <button type="button" key={n} aria-pressed={crop === Boolean(i)} onClick={() => setCrop(Boolean(i))}>{n}</button>)}</div>
-      <span className="toolbar-note">参考照只保存在这台设备</span>
+      <span className="toolbar-note">{hosted ? '选择后自动压缩并同步到当前账号' : '参考照只保存在这台设备'}</span>
       <label className={'hud-btn hud-btn--primary hud-btn--sm wd-upload' + (busy ? ' is-busy' : '')}><Icon name="plus" size={16} />{busy ? '处理中…' : '上传参考照'}
         <input type="file" accept="image/*" aria-label="上传形象参考照" disabled={busy} onChange={e => { const f = e.target.files?.[0]; if (f) void add(f); e.target.value = ''; }} /></label>
     </div>
-    {!current ? <EmptyState icon="user" title="还没有形象">上传一张清晰的全身参考照，用于穿搭预览。照片不会离开这台设备。</EmptyState>
+    {!current ? <EmptyState icon="user" title="还没有形象">上传一张清晰的全身参考照，用于穿搭预览。{hosted ? '照片会同步到当前账号。' : '照片不会离开这台设备。'}</EmptyState>
       : <div className="wd-avatar">
         <div className={'work-media portrait-media' + (crop ? ' crop-active' : '')}><img src={blobUrl(current.image)} alt={crop ? '人物参考照局部裁切' : `${current.name}全身参考照`} /></div>
         <aside className="wd-avatar-side">

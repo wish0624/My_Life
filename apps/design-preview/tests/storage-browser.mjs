@@ -117,8 +117,8 @@ try {
     await page.getByLabel('数量').fill('2');
     await page.getByLabel('物品说明').fill('贴着橙色胶带');
     await page.getByLabel('实物照片（选填，本机自动压缩）').setInputFiles({
-      name: 'battery.png', mimeType: 'image/png',
-      buffer: Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+jP0sAAAAASUVORK5CYII=', 'base64'),
+      name: 'battery.webp', mimeType: 'image/webp',
+      buffer: await fs.readFile('public/assets/storage-studio/item-charger.webp'),
     });
     await page.getByAltText('物品照片预览').waitFor();
     await button(page, '保存物品').click();
@@ -131,7 +131,9 @@ try {
     await page.reload();
     await rendered(page);
     await located(page, '橙色 电池整理袋', '相机备用电池');
-    assert.ok(await page.locator('.storage-item.is-hit img').isVisible());
+    const photo = page.locator('.storage-item.is-hit img');
+    assert.ok(await photo.isVisible());
+    assert.ok(await photo.evaluate(async img => { await img.decode(); return img.naturalWidth >= 240; }));
     assert.ok((await page.locator('.storage-path-caption').innerText()).includes('窗边胡桃木五斗柜 › 中层抽屉 › 电池整理袋'));
     await page.screenshot({ path: path.join(output, 'drawer.png') });
   });
@@ -167,7 +169,14 @@ try {
 
   await check('从旧离线文件的实际设置导出记录', async () => {
     const old = await context.newPage();
-    await old.goto(pathToFileURL(legacyHtml).href);
+    try { await old.goto(pathToFileURL(legacyHtml).href); }
+    catch (error) {
+      // Managed Chromium may block file://. Fulfil the same unmodified bytes under an isolated test origin.
+      if (!String(error).includes('ERR_BLOCKED_BY_ADMINISTRATOR')) throw error;
+      const fixture = 'https://legacy.mylife.test/legacy-offline.html';
+      await old.route(fixture, route => route.fulfill({ path: legacyHtml, contentType: 'text/html; charset=utf-8' }));
+      await old.goto(fixture);
+    }
     await old.evaluate(data => localStorage.setItem('wuyu.study.v1', JSON.stringify(data)), legacy);
     await old.reload();
     await old.locator('#configure').click();
@@ -202,6 +211,13 @@ try {
     await page.getByRole('alert').filter({ hasText: '已' }).waitFor();
     await page.getByLabel('选择独立版记录').setInputFiles({ name: 'broken.json', mimeType: 'application/json', buffer: Buffer.from('{}') });
     await page.getByRole('alert').filter({ hasText: '无法识别' }).waitFor();
+    const invalidPhoto = { ...legacy, items: [{ ...legacy.items[0], photo: 'data:image/jpeg;base64,AAAA' }] };
+    await page.getByLabel('选择独立版记录').setInputFiles({
+      name: 'broken-photo.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(invalidPhoto)),
+    });
+    await page.getByRole('alert').filter({ hasText: '损坏的照片' }).waitFor();
+    await page.screenshot({ path: path.join(output, 'legacy-error.png') });
+    assert.equal(await button(page, '导入到我的家').count(), 0);
     assert.deepEqual(await home(page), data);
     await page.keyboard.press('Escape');
   });

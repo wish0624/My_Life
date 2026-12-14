@@ -56,7 +56,7 @@
 
 /* 编辑 */
 .wd-editor { gap: 14px; }
-.wd-drop { position: relative; display: grid; place-items: center; height: 180px; border: 1px dashed var(--hud-line-control); border-radius: var(--hud-radius); background: var(--hud-media);
+.wd-drop { position: relative; display: grid; grid-template: minmax(0, 1fr) / minmax(0, 1fr); place-items: center; height: 180px; border: 1px dashed var(--hud-line-control); border-radius: var(--hud-radius); background: var(--hud-media);
   color: var(--hud-text-muted); cursor: pointer; overflow: hidden; transition: border-color var(--hud-fast), background-color var(--hud-fast); }
 .wd-drop:hover, .wd-drop.is-over, .wd-drop:focus-within { border-color: var(--hud-accent); }
 .wd-drop.is-over { background: var(--hud-accent-soft); }
@@ -71,7 +71,13 @@
 .wd-check input { accent-color: var(--hud-accent); width: 16px; height: 16px; }
 
 /* 形象 */
-.wd-upload { position: relative; overflow: hidden; }
+.wd-upload { position: relative; flex-shrink: 0; overflow: hidden; }
+@media (max-width: 620px) {
+  .wd-avatar-toolbar { padding-block: 6px; flex-wrap: wrap; justify-content: space-between; }
+  .wd-avatar-toolbar .toolbar-note { flex: 1 0 100%; order: 1; margin: 0; white-space: normal; }
+  .wd-avatar-toolbar .hud-seg, .wd-avatar-toolbar .wd-upload { flex: none; }
+  .wd-avatar-toolbar :is(.hud-seg button, .wd-upload) { min-height: 42px; }
+}
 .wd-upload input { position: absolute; inset: 0; opacity: 0; cursor: pointer; }
 .wd-upload.is-busy { opacity: .6; }
 .wd-avatar { display: grid; grid-template-columns: minmax(0, 1fr) minmax(220px, 300px); gap: 12px; min-height: 0; padding: 8px; }

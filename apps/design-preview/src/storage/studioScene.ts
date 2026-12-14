@@ -1,8 +1,7 @@
 import * as THREE from 'three';
 import type { Finish, Furniture, FurnitureKind } from './inventory';
 
-export const STUDIO_W = 8.4;
-export const STUDIO_D = 7.4;
+import { STUDIO_W, STUDIO_D, furnitureFootprint, collision, constrain } from './layout';
 const WALL_H = 3.85;
 const HOME_TARGET = new THREE.Vector3(STUDIO_W * 0.48, 1.38, STUDIO_D * 0.48);
 const HOME_YAW = 0.72;
@@ -22,7 +21,7 @@ export type StudioSceneState = {
 
 export type StudioSceneHandlers = {
   onSelectFurniture(id: string, layerIndex?: number): void;
-  onFloorClick(x: number, z: number): void;
+  onFloorClick(x: number, z: number, id?: string): void;
   onProject(anchors: AnchorProjection[]): void;
   onError(): void;
 };
@@ -30,6 +29,7 @@ export type StudioSceneHandlers = {
 export type StudioScene = {
   sync(state: StudioSceneState): void;
   focusFurniture(id: string): void;
+  grab(id: string, event: PointerEvent): void;
   unfocus(): void;
   zoomBy(delta: number): void;
   reset(): void;
@@ -162,7 +162,7 @@ function makePegboardTexture(base: string): THREE.CanvasTexture {
   return tex;
 }
 
-function makeStudioEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
+function makeStudioEnv(renderer: THREE.WebGLRenderer) {
   const pmrem = new THREE.PMREMGenerator(renderer);
   const envScene = new THREE.Scene();
   envScene.background = new THREE.Color('#eadcc8');
@@ -178,17 +178,7 @@ function makeStudioEnv(renderer: THREE.WebGLRenderer): THREE.Texture {
   warmTop.geometry.dispose(); (warmTop.material as THREE.Material).dispose();
   sunBox.geometry.dispose(); (sunBox.material as THREE.Material).dispose();
   fillBox.geometry.dispose(); (fillBox.material as THREE.Material).dispose();
-  return rt.texture;
-}
-
-function furnitureFootprint(kind: FurnitureKind): [number, number, number] {
-  switch (kind) {
-    case 'bookcase': return [1.80, 2.62, 0.58];
-    case 'sideboard': return [2.56, 1.08, 0.72];
-    case 'pegboard': return [1.92, 1.18, 0.14];
-    case 'cart': return [0.96, 1.04, 0.64];
-    case 'trunk': return [1.44, 0.66, 0.74];
-  }
+  return rt;
 }
 
 export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioSceneHandlers): StudioScene {
@@ -197,26 +187,27 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: 'high-performance' });
   } catch {
     handlers.onError();
-    return { sync() {}, focusFurniture() {}, unfocus() {}, zoomBy() {}, reset() {}, dispose() {} };
+    return { sync() {}, grab() {}, focusFurniture() {}, unfocus() {}, zoomBy() {}, reset() {}, dispose() {} };
   }
 
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.75));
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.06;
+  renderer.toneMappingExposure = .98;
   renderer.shadowMap.enabled = true;
   renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.setClearColor(0x000000, 0);
 
   const scene = new THREE.Scene();
-  const envTex = makeStudioEnv(renderer);
-  scene.environment = envTex;
+  const reflection = makeStudioEnv(renderer);
+  scene.environment = reflection.texture;
+  scene.environmentIntensity = .72;
 
   const camera = new THREE.OrthographicCamera(-6, 6, 4.5, -4.5, 0.1, 120);
   const raycaster = new THREE.Raycaster();
 
   // ---- Rich Warm Sunlit Studio Lighting (matching storage_ref_1!) ----
-  const hemi = new THREE.HemisphereLight(0xfff6e6, 0x9b7952, 0.72);
+  const hemi = new THREE.HemisphereLight(0xfff6e6, 0x9b7952, 0.55);
   scene.add(hemi);
 
   const sun = new THREE.DirectionalLight(0xffe7c2, 2.25);
@@ -242,7 +233,7 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
   scene.add(drawerLight);
 
   // ---- Shared Cached Textures & Materials ----
-  const textures: THREE.Texture[] = [envTex];
+  const textures: THREE.Texture[] = [];
   const materials: THREE.Material[] = [];
   const geometries: THREE.BufferGeometry[] = [];
   const trackMat = <T extends THREE.Material>(m: T) => { materials.push(m); return m; };
@@ -333,7 +324,7 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
   const winGroup = new THREE.Group();
   winGroup.position.set(0.02, 2.25, 2.15);
   winGroup.rotation.y = Math.PI / 2;
-  const winGlowMat = trackMat(new THREE.MeshBasicMaterial({ color: '#fffbf0' }));
+  const winGlowMat = trackMat(new THREE.MeshBasicMaterial({ color: '#fffdf6', toneMapped: false }));
   const pane = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(2.05, 2.15)), winGlowMat);
   pane.position.z = 0.015;
   winGroup.add(pane);
@@ -351,12 +342,35 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
   sill.position.set(0, -1.11, 0.07); sill.castShadow = true; winGroup.add(sill);
   roomGroup.add(winGroup);
 
-  // Soft warm golden light glow projected from left window onto floor
-  const sunBeamMat = trackMat(new THREE.MeshBasicMaterial({ color: '#ffefcc', transparent: true, opacity: 0.18, depthWrite: false }));
-  const sunBeam = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(3.2, 2.3)), sunBeamMat);
+  // Two diffuse pools of daylight, separated by the window mullion. Baking the soft
+  // edges once avoids a postprocessing pass whenever the camera moves.
+  const panes = document.createElement('canvas');
+  panes.width = panes.height = 256;
+  const light = panes.getContext('2d')!;
+  light.filter = 'blur(5px)';
+  light.fillStyle = '#fff6d8';
+  light.transform(1, -.11, 0, 1, 0, 14);
+  light.fillRect(18, 34, 220, 89);
+  light.fillRect(18, 135, 220, 89);
+  const paneTex = new THREE.CanvasTexture(panes);
+  paneTex.colorSpace = THREE.SRGBColorSpace;
+  textures.push(paneTex);
+  const sunBeamMat = trackMat(new THREE.MeshBasicMaterial({ map: paneTex, transparent: true, opacity: .42, depthWrite: false, toneMapped: false }));
+  const sunBeam = new THREE.Mesh(trackGeo(new THREE.PlaneGeometry(4.1, 2.9)), sunBeamMat);
   sunBeam.rotation.x = -Math.PI / 2;
-  sunBeam.position.set(2.15, 0.014, 2.35);
+  sunBeam.position.set(2.8, 0.012, 2.1);
   roomGroup.add(sunBeam);
+
+  const shade = document.createElement('canvas');
+  shade.width = shade.height = 128;
+  const ink = shade.getContext('2d')!;
+  ink.filter = 'blur(10px)';
+  ink.fillStyle = '#321900';
+  ink.fillRect(21, 23, 86, 82);
+  const shadeTex = new THREE.CanvasTexture(shade);
+  shadeTex.colorSpace = THREE.SRGBColorSpace;
+  textures.push(shadeTex);
+  const contactMat = trackMat(new THREE.MeshBasicMaterial({ map: shadeTex, transparent: true, opacity: .4, depthWrite: false }));
 
   // Subtle arrange-mode architectural grid (hidden by default!)
   const gridGroup = new THREE.Group();
@@ -422,6 +436,13 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     let lid: THREE.Group | undefined;
     const [w, h, d] = furnitureFootprint(f.kind);
 
+    if (f.kind !== 'pegboard') {
+      const contact = new THREE.Mesh(geo(new THREE.PlaneGeometry(w * 1.45, d * 1.88)), contactMat);
+      contact.rotation.x = -Math.PI / 2;
+      contact.position.set(0, .017, 0);
+      contact.raycast = () => {};
+      group.add(contact);
+    }
     const addBox = (parent: THREE.Object3D, bw: number, bh: number, bd: number, x: number, y: number, z: number, m: THREE.Material, layerIdx?: number) => {
       const mesh = new THREE.Mesh(geo(new THREE.BoxGeometry(bw, bh, bd)), m);
       mesh.position.set(x, y, z);
@@ -610,13 +631,16 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
   let state: StudioSceneState | null = null;
   let lastStructureKey = '';
   let yaw = HOME_YAW, targetYaw = HOME_YAW;
+  let focusYaw = HOME_YAW;
+  const nearAngle = (angle: number, reference: number) =>
+    reference + Math.atan2(Math.sin(angle - reference), Math.cos(angle - reference));
   let pitch = HOME_PITCH, targetPitch = HOME_PITCH;
   let zoom = 1.0, targetZoom = 1.0;
   const camTarget = HOME_TARGET.clone();
   const goalTarget = HOME_TARGET.clone();
   let beforeFocus: { target: THREE.Vector3; yaw: number; pitch: number; zoom: number } | null = null;
   let pointer: { x: number; y: number } | null = null;
-  let drag: { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean } | null = null;
+  let drag: { id: number; x: number; y: number; yaw: number; pitch: number; moved: boolean; held?: Furniture; origin?: THREE.Vector3 } | null = null;
   const contacts = new Map<number, { x: number; y: number }>();
   let pinch: { d: number; zoom: number } | null = null;
   let raf = 0;
@@ -629,26 +653,35 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     if (!disposed && !raf) raf = requestAnimationFrame(tick);
   }
 
-  function worldPointFromScreen(clientX: number, clientY: number): THREE.Vector3 | null {
+  const ground = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0);
+  function groundAt(clientX: number, clientY: number) {
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return null;
     raycaster.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2), camera);
-    const hits = raycaster.intersectObject(floor, false);
-    if (!hits.length) return null;
-    const p = hits[0].point;
-    const snap = (v: number) => Math.round(v * 2) / 2;
-    return new THREE.Vector3(
-      Math.max(0.8, Math.min(STUDIO_W - 0.9, snap(p.x))),
-      0,
-      Math.max(0.7, Math.min(STUDIO_D - 0.9, snap(p.z)))
-    );
+    return raycaster.ray.intersectPlane(ground, new THREE.Vector3());
+  }
+
+  function worldPointFromScreen(x: number, y: number) {
+    const p = groundAt(x, y);
+    if (!p || !state) return null;
+    const held = drag?.held;
+    if (held && drag?.origin) {
+      p.x += held.x - drag.origin.x;
+      p.z += held.z - drag.origin.z;
+    } else if (p.x < 0 || p.z < 0 || p.x > STUDIO_W || p.z > STUDIO_D) return null;
+    const item = held ?? (!state.placingKind && state.furniture.find(f => f.id === state!.selectedId));
+    const placement = {
+      id: item ? item.id : '', kind: item ? item.kind : state.placingKind ?? 'sideboard',
+      turn: item ? item.turn : 0, x: Math.round(p.x * 20) / 20, z: Math.round(p.z * 20) / 20,
+    };
+    return { ...placement, ...constrain(placement) };
   }
 
   function pickFurniture(clientX: number, clientY: number): { id: string; layerIndex?: number } | null {
     const r = canvas.getBoundingClientRect();
     if (!r.width || !r.height) return null;
     raycaster.setFromCamera(new THREE.Vector2(((clientX - r.left) / r.width) * 2 - 1, 1 - ((clientY - r.top) / r.height) * 2), camera);
-    const hits = raycaster.intersectObjects(furnitureLayer.children, true);
+    const hits = raycaster.intersectObjects(furnitureLayer.children.filter(piece => piece.visible), true);
     if (!hits.length) return null;
     let obj: THREE.Object3D | null = hits[0].object;
     let layerIndex: number | undefined;
@@ -682,6 +715,9 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       return cur + diff * k;
     };
     yaw = stepScalar(yaw, targetYaw);
+    // Cut away whichever wall faces the camera, including the window and attached pegboards.
+    leftWall.visible = winGroup.visible = Math.sin(yaw) >= -.001;
+    backWall.visible = Math.cos(yaw) >= -.001;
     pitch = stepScalar(pitch, targetPitch);
     zoom = stepScalar(zoom, targetZoom);
     if (camTarget.distanceTo(goalTarget) > 0.004) {
@@ -697,9 +733,12 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       if (!p) continue;
       p.group.position.x = stepScalar(p.group.position.x, f.x);
       p.group.position.z = stepScalar(p.group.position.z, f.z);
-      p.group.rotation.y = stepScalar(p.group.rotation.y, -f.turn * (Math.PI / 2));
+      const rotation = -f.turn * (Math.PI / 2);
+      const delta = Math.atan2(Math.sin(rotation - p.group.rotation.y), Math.cos(rotation - p.group.rotation.y));
+      p.group.rotation.y = stepScalar(p.group.rotation.y, p.group.rotation.y + delta);
 
       const isSelected = state.selectedId === f.id;
+      if (f.kind === 'pegboard') p.group.visible = isSelected || (f.turn === 3 ? leftWall.visible : backWall.visible);
       p.drawers.forEach((entry, idx) => {
         const open = isSelected && state!.inspecting && idx === state!.activeLayerIndex;
         const targetZ = f.kind === 'sideboard' && open ? 0.42 : 0;
@@ -727,10 +766,13 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       haloRing.visible = false;
     }
 
-    if (state.arranging && pointer && (state.placingKind || state.selectedId)) {
+    if (state.arranging && pointer && (state.placingKind || (drag?.held && drag.moved) || (!drag && state.selectedId))) {
       const pt = worldPointFromScreen(pointer.x, pointer.y);
       if (pt) {
-        const refKind = state.placingKind ?? state.furniture.find(f => f.id === state!.selectedId)?.kind ?? 'sideboard';
+        const refKind = pt.kind;
+        const tint = collision(pt, state.furniture) ? '#b04225' : '#186257';
+        ghostMat.color.set(tint); ghostEdgeMat.color.set(tint);
+        ghostMesh.rotation.y = -pt.turn * Math.PI / 2;
         const [gw, gh, gd] = furnitureFootprint(refKind);
         ghostMesh.scale.set(gw, gh, gd);
         ghostMesh.position.set(pt.x, refKind === 'pegboard' ? 2.28 : gh * 0.5, pt.z);
@@ -743,12 +785,16 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     }
 
     const aspect = w / h;
-    const baseHalf = Math.max(5.05, 6.0 / aspect);
+    const baseHalf = Math.max(5.68, 6.35 / aspect);
     const half = baseHalf / zoom;
-    camera.left = -half * aspect;
-    camera.right = half * aspect;
-    camera.top = half;
-    camera.bottom = -half;
+    // Shift the optical centre into the space left by the right inspector or mobile sheet.
+    const mobile = w <= 820 && h > 420;
+    const offsetX = state.inspecting && !mobile ? Math.min(396, w * .41) / w : 0;
+    const offsetY = state.inspecting && mobile ? -.47 : state.arranging ? -.11 : 0;
+    camera.left = (-1 + offsetX) * half * aspect;
+    camera.right = (1 + offsetX) * half * aspect;
+    camera.top = (1 + offsetY) * half;
+    camera.bottom = (-1 + offsetY) * half;
     camera.updateProjectionMatrix();
 
     const dist = 24;
@@ -772,7 +818,7 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
         id: f.id,
         x: (v.x * 0.5 + 0.5) * w,
         y: (0.5 - v.y * 0.5) * h,
-        visible: v.z < 1 && Math.abs(v.x) < 0.94 && Math.abs(v.y) < 0.92,
+        visible: p.group.visible && v.z < 1 && Math.abs(v.x) < 0.94 && Math.abs(v.y) < 0.92,
       });
     }
     handlers.onProject(anchors);
@@ -781,7 +827,8 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
   }
 
   canvas.oncontextmenu = e => e.preventDefault();
-  canvas.onpointerdown = e => {
+  function pointerDown(e: PointerEvent, pin?: string) {
+    if (e.button !== 0) return;
     contacts.set(e.pointerId, { x: e.clientX, y: e.clientY });
     try { canvas.setPointerCapture(e.pointerId); } catch { /* synthetic events may skip capture */ }
     if (contacts.size === 2) {
@@ -791,8 +838,13 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       return;
     }
     if (contacts.size > 2 || pinch) return;
-    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: targetYaw, pitch: targetPitch, moved: false };
-  };
+    const id = state?.arranging && !state.placingKind ? pin ?? pickFurniture(e.clientX, e.clientY)?.id : undefined;
+    const held = id ? state?.furniture.find(f => f.id === id) : undefined;
+    const origin = held ? groundAt(e.clientX, e.clientY) ?? undefined : undefined;
+    drag = { id: e.pointerId, x: e.clientX, y: e.clientY, yaw: targetYaw, pitch: targetPitch, moved: false, held, origin };
+    if (held) { handlers.onSelectFurniture(held.id); canvas.style.cursor = 'grabbing'; }
+  }
+  canvas.onpointerdown = e => pointerDown(e);
 
   canvas.onpointermove = e => {
     if (contacts.has(e.pointerId)) contacts.set(e.pointerId, { x: e.clientX, y: e.clientY });
@@ -808,7 +860,10 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
       if (Math.hypot(dx, dy) > 5) drag.moved = true;
       if (drag.moved) {
-        targetYaw = Math.max(-0.08, Math.min(1.62, drag.yaw - dx * 0.008));
+        if (drag.held) { schedule(); return; }
+        const orbit = drag.yaw - dx * 0.008;
+        targetYaw = beforeFocus ? Math.max(focusYaw - .92, Math.min(focusYaw + .92, orbit)) :
+          Math.max(.02, Math.min(Math.PI / 2 - .02, orbit));
         targetPitch = Math.max(0.24, Math.min(1.14, drag.pitch + dy * 0.006));
         schedule();
         return;
@@ -827,6 +882,11 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     if (pinch) { if (!contacts.size) pinch = null; return; }
     if (!drag || drag.id !== e.pointerId) return;
     const isClick = !drag.moved;
+    if (drag.held && state?.arranging) {
+      const point = worldPointFromScreen(e.clientX, e.clientY);
+      if (drag.moved && point) handlers.onFloorClick(point.x, point.z, drag.held.id);
+      drag = null; pointer = null; canvas.style.cursor = 'grab'; schedule(); return;
+    }
     drag = null;
     if (e.pointerType !== 'mouse') { pointer = null; schedule(); }
     if (!isClick || !state) return;
@@ -859,6 +919,7 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
   observer.observe(canvas);
 
   return {
+    grab(id, event) { pointerDown(event, id); },
     sync(next) {
       state = next;
       const key = structureKeyOf(next.furniture);
@@ -867,6 +928,7 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
         for (const f of next.furniture) pieces.set(f.id, buildFurniturePiece(f));
         lastStructureKey = key;
       }
+      if (!next.arranging) { pointer = null; if (drag?.held) drag = null; }
       gridGroup.visible = next.arranging;
       schedule();
     },
@@ -876,14 +938,17 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       if (!beforeFocus) beforeFocus = { target: goalTarget.clone(), yaw: targetYaw, pitch: targetPitch, zoom: targetZoom };
       const [, h] = furnitureFootprint(f.kind);
       goalTarget.set(f.x, f.kind === 'pegboard' ? 2.1 : Math.min(1.24, h * 0.52), f.z);
-      targetYaw = f.turn === 3 ? 1.12 : f.turn === 1 ? 0.34 : 0.46;
+      // The local front is +Z. Keep the drawer visible after any quarter-turn.
+      focusYaw = nearAngle([.46, .46 - Math.PI / 2, Math.PI - .46, Math.PI / 2 - .46][f.turn], yaw);
+      targetYaw = focusYaw;
       targetPitch = 0.44;
-      targetZoom = 1.54;
+      targetZoom = canvas.clientWidth < 600 ? 2.15 : 1.62;
       schedule();
     },
     unfocus() {
       if (beforeFocus) {
         goalTarget.copy(beforeFocus.target);
+        yaw = nearAngle(yaw, beforeFocus.yaw);
         targetYaw = beforeFocus.yaw;
         targetPitch = beforeFocus.pitch;
         targetZoom = beforeFocus.zoom;
@@ -898,6 +963,7 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
     reset() {
       beforeFocus = null;
       goalTarget.copy(HOME_TARGET);
+      yaw = nearAngle(yaw, HOME_YAW);
       targetYaw = HOME_YAW;
       targetPitch = HOME_PITCH;
       targetZoom = 1.0;
@@ -914,6 +980,8 @@ export function makeStudioScene(canvas: HTMLCanvasElement, handlers: StudioScene
       for (const m of materials) m.dispose();
       for (const t of textures) t.dispose();
       scene.clear();
+      reflection.dispose();
+      sun.shadow.dispose();
       renderer.dispose();
       queueMicrotask(() => { if (!canvas.isConnected) renderer.forceContextLoss(); });
     },

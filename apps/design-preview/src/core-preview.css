@@ -66,7 +66,7 @@ html[data-preview="core"], html[data-preview="core"] body { height: 100%; overfl
 .archive-links a { color: var(--hud-accent); text-decoration: underline; }
 
 /* ---- 我的收纳箱：全幅内容舞台 ---- */
-.storage-page { padding: 0; max-width: none; overflow: hidden; animation: none; }
+.hud-page.storage-page { padding: 0; max-width: none; overflow: hidden; animation: none; }
 .storage-loading { display: grid; place-items: center; height: 100%; color: var(--hud-text-muted); }
 
 /* ---- 移动端底部导航 ---- */

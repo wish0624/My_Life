@@ -1,45 +1,37 @@
 # 系统架构
 
-## 1. 当前阶段：本机前端版（P1）
+## 私人站点
 
 ```mermaid
 flowchart LR
-  B["浏览器：React + Vite 单页应用"] --> I["IndexedDB：mylife-wardrobe / mylife-home-storage"]
-  B --> L["localStorage：mylife.profile"]
-  B <-->|"BroadcastChannel"| T["同一浏览器的其他标签页"]
+  B[浏览器] --> G[ChatGPT Sites 访问控制]
+  G --> W[MyLife Worker]
+  W --> A[ASSETS 静态资源]
+  W --> D[DB · D1 资料与图片索引]
+  W --> R[BUCKET · R2 私有照片]
 ```
 
-- 只有静态前端，没有后端、账号与网络 API；所有数据（含照片 Blob）只存在当前浏览器，不跨设备。
-- 本机资料只是称呼，**不提供任何安全保护**：同一浏览器的任何人都能进入并看到数据；清除浏览器数据会丢失记录。
-- 不接入 AI 与第三方服务，照片不离开设备。
-- 前端细节见[前端架构](frontend-architecture.md)，本机数据结构见[数据模型](data-model.md)。
+站点所有者通过 Sites 邀请访客，无需配置自有域名或长期运行个人服务器。网关处理登录和退出，服务端使用站内稳定身份摘要限定每次读写。客户端的称呼、路由参数、邮箱和请求体都不能选择资料所有者。**Worker 必须部署在能校验和注入身份的可信网关后面**。
 
-## 2. 后续阶段：目标结构（P2 起）
+React 应用通过 `src/cloud.ts` 访问同源 API。可见页面每 12 秒检查版本，回到前台和恢复联网时也会检查。服务端在写入时比较文档版本。修改冲突返回 409，客户端刷新当前记录，保留未提交的表单供核对。加载失败显示重试入口。会话变化会撤下旧账号界面。
 
-- Web 前端：React + TypeScript，负责页面、交互和体验。
-- API 后端：Python + FastAPI，负责身份验证、业务逻辑、数据权限和 AI 服务调用。
-- 数据库：PostgreSQL，保存用户、衣物、形象、穿搭、收纳记录和生成任务元数据。
-- 对象存储：腾讯云 COS 或兼容 S3 的服务，保存原图、处理图和生成结果。
-- AI Provider Adapter：统一封装背景移除、图像识别、虚拟形象生成和虚拟试穿 API。
+D1 保存称呼、收纳、衣橱和最近一次替换前的收纳快照。R2 按身份分区存放图片，D1 校验归属。读取图片需要已授权的访问者。站点管理员可能接触底层资料。站点版本发布和用户数据恢复相互独立。
 
-### 关键原则
+## 本机和单文件预览
 
-1. 浏览器不直接持有 AI 服务密钥。
-2. 图片先上传到受控存储，再由后端按权限处理。
-3. 耗时 AI 生成使用异步任务与状态查询，不阻塞普通 API 请求。
-4. 模块之间通过明确 API 和数据模型交互。
-5. 业务数据与大文件分离：数据库存元数据和对象存储 key。
-6. 所有用户资源访问均校验归属。
-7. 本机数据迁移到账号须经用户明确确认，只写入当前会话用户。
+```mermaid
+flowchart LR
+  B[浏览器] --> I[IndexedDB · 衣橱与收纳]
+  B --> L[localStorage · 称呼与偏好]
+  B <-->|BroadcastChannel| T[同源标签页]
+```
 
-### 建议技术栈
+`npm run build` 构建本机应用。`npm run build:html` 将媒体、代码、字体与许可放进一个 HTML 文件，使用独立的浏览器存储名称。本机称呼不承担鉴权。清除浏览器数据会丢失记录。本机记录不会在登录站点时自动上传，收纳数据可通过带照片的 JSON 显式迁移。
 
-- Backend：Python、FastAPI、Pydantic、SQLAlchemy。
-- Database：PostgreSQL。
-- Storage：腾讯云 COS / S3-compatible object storage。
-- Deployment：Docker Compose 起步，HTTPS 反向代理。
-- AI：先通过 API 验证产品体验，再评估自部署模型。
+## 渲染和运行边界
 
-## 3. 3D 与暂缓引入
+- 站点与本机构建按需加载衣橱、收纳箱与 Three.js。预览 HTML 一次下载全部字节，在进入房间时才创建渲染器。
+- 入口使用预烘焙 MP4，减少动态效果时显示静态海报。3D 按需渲染，WebGL 不可用时通过画廊与清单完成操作。
+- 当前无需 FastAPI、PostgreSQL 或外部 AI 服务。若今后迁出 Sites，需先重新设计可信身份来源、用户标识映射、图片访问、数据迁移和密钥管理。
 
-three.js 已用于收纳箱小屋场景，约束为：只在对应模块 chunk 懒加载、满足 [Motion System](../design/motion-system.md) 性能预算、减少动态效果或 WebGL 不可用时提供静态兜底。仍暂缓：实时 3D 人体、微服务集群、复杂消息队列，等实际需求明确后再决定。
+[数据模型](data-model.md) · [前端架构](frontend-architecture.md) · [安全清单](security-checklist.md) · [发布和访问说明](../../../apps/design-preview/PRIVATE-DEPLOYMENT.md)

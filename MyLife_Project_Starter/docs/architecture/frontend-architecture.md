@@ -1,19 +1,19 @@
 # 前端架构
 
-状态：**现行（P1 本机前端版）**。实现位于 `apps/design-preview/`：React 19 + Vite 7 + TypeScript，纯前端、local-first，无后端请求。文件名以仓库实际为准，本文描述职责与边界。
+实现位于 `apps/design-preview/`，基于 React 19、Vite 7 与 TypeScript。`src/runtime.ts` 管理离线素材与浏览器存储命名，`src/cloud.ts` 提供站点 API。
 
 ## 1. 技术栈
 
 | 类别 | 选择 | 说明 |
 | --- | --- | --- |
 | 框架 | React 19、TypeScript 5.9、Vite 7 | `npm run typecheck` / `build` 为准入门槛 |
-| 3D | three.js（版本锁定） | 由 `vite.config.ts` 的 `build.rollupOptions.output.manualChunks` 拆成独立 `three` chunk，**只随收纳箱加载**。VESPER 核心是纯内联 SVG（`entry/VesperEntry.tsx` 的 `ArcReactor`），背景是 2D canvas（`WorldBackdrop`），均无位图、不依赖 three.js。若入口将来改为 three.js 场景，须同样懒加载、不进入首包 |
+| 3D | Three.js | 独立 `three` 文件，只有进入 3D 房间才加载。入口核心使用内联 SVG，景观为本地海报与 MP4，星轨由 WorldBackdrop 绘制。 |
 | 动效 | CSS 过渡 + canvas | 主路由不加载 `motion`；`motion` 只被懒加载的归档 A/B 探索稿 `App` 使用。模式与预算见 [Motion System](../design/motion-system.md) |
 | 字体 | `@fontsource-variable/geist`、`inter` | WOFF2 自托管 |
-| 存储 | IndexedDB（业务数据）、localStorage（本机资料） | 见第 5 节 |
+| 存储 | 本机使用 IndexedDB 和 localStorage，私人站点使用 Worker、D1 与 R2 | 详见[数据模型](data-model.md)。 |
 | 测试 | `playwright-core` 浏览器回归脚本（`tests/*.mjs`） | `npm test`、`test:core`、`test:storage` |
 
-不引入 Tailwind、shadcn、TanStack Query、Zustand；当前没有服务端数据，状态留在模块 hook 内。后端阶段再按需评估。
+状态由各模块 hook 管理。对收纳备份、持久化记录和服务端输入使用共享的 Zod 校验。
 
 ## 2. 目录与职责
 
@@ -21,10 +21,10 @@
 apps/design-preview/src/
   main.tsx              # 启动；懒加载控制台外壳 CorePreview 与归档 A/B 探索稿 App（使用 motion）
   CorePreview.tsx       # 外壳：入口 → 总览 → 模块路由（hash）、底部导航
-  entry/                # VESPER 入口（ArcReactor 内联 SVG 核心）与本机资料（mylife.profile）
+  entry/                # VESPER、账号状态订阅与称呼管理
   overview/             # 模块总览：全局搜索、快捷操作、最近活动、模块卡片
   wardrobe/             # 我的衣橱：WardrobeModule（衣物/形象/穿搭）、useWardrobe、wardrobeDb
-  storage/              # 我的收纳箱：StorageWorkspace、RoomView、roomScene（three.js）、inventory、storageDatabase
+  storage/              # StorageWorkspace、RoomView、studioScene、FurnitureGallery、inventory、storageDatabase
   system/
     hud.css             # 共享 Token 与组件类（.ml-hud、.hud-panel、.dialog 等）
     worlds.css          # [data-world="deep-space" | "cozy"] 世界 Token 覆盖（含 --hud-radius）
@@ -64,7 +64,7 @@ hash 路由，由 `CorePreview.tsx` 解析：
 - **three.js**：`manualChunks` 拆出 `three` chunk，只随收纳箱下载，版本不变时可长期缓存。
 - **归档页**：A/B 探索稿 `App` 懒加载，主路由不下载 `motion`。
 - **世界背景帧率**：`WorldBackdrop` 的 `activity` —— 入口 `live`（全帧率）、总览 `calm`（约 20fps）、模块工作区 `still`（只绘一帧，星云 CSS 漂移同时停止）；减少动态效果或标签页隐藏时停止渲染循环。
-- **3D 兜底**：场景就绪前显示同尺寸占位；WebGL 不可用或减少动态效果时只显示静态画面，渲染循环停止。离开模块或页面隐藏时暂停渲染并释放资源。
+- **3D 回退**　Three.js 初始化失败或 WebGL 上下文丢失后切入家具画廊。减少动态时跳过镜头插值和抽屉动画。静止时停止连续渲染，卸载时释放场景资源。
 - **图片**：上传时在本机压缩（衣物主图 ≤ 1400px、缩略图 480px；形象缩略图 360px；优先 WebP），列表只用缩略图并 `loading="lazy"`；Blob URL 在卸载时释放。
 - 预算与检查方法见 [Motion System](../design/motion-system.md) 与[设计验收](../design/design-acceptance.md)。
 
@@ -86,6 +86,6 @@ hash 路由，由 `CorePreview.tsx` 解析：
 - 弹窗、菜单、Toast 通过 Portal 渲染时携带触发源的 `data-world`。
 - 减少动态效果：跟随系统 `prefers-reduced-motion`，并支持站内开关（`data-reduced-motion="true"`）。
 
-## 7. 后续阶段
+## 7. 站点与单文件构建
 
-后端阶段新增 API client 层（模块 hook 通过 service 访问服务端，组件不直接请求第三方 AI）、会话状态与本机数据迁移；届时再评估服务端缓存方案。AI 调用只经后端适配层，浏览器不持有密钥。见[系统架构](system-architecture.md)。
+站点从 `/api/session` 读取会话，`src/cloud.ts` 处理同源请求、版本冲突与权限失效。业务状态更新须通过当前身份与版本检查。`scripts/build-standalone.mjs` 直接从相同源码构建独立 HTML，内嵌资源、设置内容安全策略并隔离存储。单文件预览不读写站点 API。见[系统架构](system-architecture.md)。

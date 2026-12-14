@@ -1,0 +1,1 @@
+ALTER TABLE `images` ADD `object_key` text DEFAULT '' NOT NULL;

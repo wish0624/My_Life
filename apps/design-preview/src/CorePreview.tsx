@@ -1,7 +1,11 @@
+import { motionKey, archivePath } from './runtime';
 import { lazy, Suspense, useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, Modal } from './components';
 import type { IconName } from './components';
-import { VesperEntry, readProfile } from './entry/VesperEntry';
+import { VesperEntry } from './entry/VesperEntry';
+import { useAccount } from './entry/account';
+import { AccountPanel } from './entry/AccountPanel';
+import { hosted } from './cloud';
 import { Overview, modules } from './overview/Overview';
 import type { ModuleId } from './overview/Overview';
 import type { StorageTarget } from './storage/StorageWorkspace';
@@ -35,7 +39,7 @@ const baseHash = ({ screen, view }: Route) => screen === 'wardrobe' && view !== 
 let intents = 0;
 
 function readRoute(): Route {
-  const [id, sub, ...rest] = location.hash.slice(1).split('/').map(decodeURIComponent);
+  const [id, sub, ...rest] = location.hash.slice(1).split('/').map(part => { try { return decodeURIComponent(part); } catch { return ''; } });
   // 旧版「虚拟形象」「穿搭工作台」独立入口归入我的衣橱。
   if (id === 'avatar' || id === 'outfit') return { screen: 'wardrobe', view: id };
   if (id === 'wardrobe') {
@@ -55,13 +59,23 @@ function readRoute(): Route {
 
 export default function CorePreview() {
   const [route, setRoute] = useState(readRoute);
-  const { screen, view, intent } = route;
+  const account = useAccount();
+  const { profile } = account;
+  const { view, intent } = route;
+  const screen = hosted && !profile ? 'arrival' : route.screen;
   const [warping, setWarping] = useState(false);
   const [settings, setSettings] = useState(false);
-  const [manualReduce, setManualReduce] = useState(false);
+  useLayoutEffect(() => {
+    if (account.signedOut) setSettings(false);
+  }, [account.signedOut]);
+  const [manualReduce, setManualReduce] = useState(() => {
+    try { return localStorage.getItem(motionKey) === '1'; } catch { return false; }
+  });
+  useEffect(() => {
+    try { localStorage.setItem(motionKey, manualReduce ? '1' : '0'); } catch { /* per-tab preference */ }
+  }, [manualReduce]);
   const [systemReduce, setSystemReduce] = useState(() => matchMedia('(prefers-reduced-motion: reduce)').matches);
   const reduced = systemReduce || manualReduce;
-  const [profile, setProfile] = useState(readProfile);
   const title = useRef<HTMLHeadingElement>(null);
   const root = useRef<HTMLDivElement>(null);
   const previous = useRef(screen);
@@ -80,9 +94,9 @@ export default function CorePreview() {
       if (next.screen !== 'arrival' && location.hash !== canonical) history.replaceState(history.state, '', canonical);
       setRoute(next);
       setSettings(false);
-      setProfile(readProfile());
     }
-    readLocation();
+    // readRoute already captured the initial intent. Strict Mode may mount this effect twice.
+    if (route.intent && location.hash !== '#' + baseHash(route)) history.replaceState(history.state, '', '#' + baseHash(route));
     // 悬停模块入口时预取对应 chunk，进入时几乎无等待。
     const prefetch = (e: Event) => {
       const href = (e.target as Element | null)?.closest?.('a')?.getAttribute('href') ?? '';
@@ -116,7 +130,7 @@ export default function CorePreview() {
 
   return <div ref={root} className="core-preview ml-hud" data-screen={screen} data-module={module?.id} data-world={worldOf[screen]} data-reduced-motion={reduced}>
     <WorldBackdrop world={worldOf[screen]} warp={warping} reduced={reduced} density={screen === 'arrival' ? 1 : .6}
-      activity={screen === 'arrival' ? 'live' : screen === 'space' ? 'calm' : 'still'} />
+      activity={screen === 'arrival' && warping ? 'live' : screen === 'space' ? 'calm' : 'still'} />
 
     {screen === 'arrival' ? <>
       <span className="entry-brand"><CoreMark /><span>MyLife</span></span>
@@ -126,13 +140,14 @@ export default function CorePreview() {
       {module && <h1 ref={title} className="hud-module-title" id="work-title" tabIndex={-1}><Icon name={module.icon} size={18} />{module.name}</h1>}
       <div className="hud-header-tools">
         {module && <a className="hud-btn hud-btn--ghost hud-btn--sm hud-exit" href="#space" aria-label="返回模块总览" title="返回模块总览"><Icon name="grid" size={16} /><span>模块总览</span></a>}
-        {profile && !module && <span className="hud-profile" title="本机档案"><span aria-hidden="true">{profile.name.slice(0, 1)}</span><span className="hud-sr">本机档案：</span>{profile.name}</span>}
+        {profile && !module && <span className="hud-profile" title={hosted ? '我的账号' : '本机档案'}><span aria-hidden="true">{Array.from(profile.name)[0]}</span><span className="hud-sr">{hosted ? '账号' : '本机档案'}</span>{profile.name}</span>}
         <button type="button" className="hud-btn hud-btn--ghost hud-btn--icon hud-settings" aria-label="浏览设置" title="浏览设置" aria-haspopup="dialog" onClick={() => setSettings(true)}><Icon name="menu" size={18} /></button>
       </div>
     </header>}
 
+    {screen !== 'arrival' && account.error && <p className="sync-warning" role="status">{account.error}</p>}
     <main className="hud-main">
-      {screen === 'arrival' && <VesperEntry key="arrival" reduced={reduced} onEnter={enter} onWarp={setWarping} />}
+      {screen === 'arrival' && <VesperEntry account={account} key="arrival" reduced={reduced} onEnter={enter} onWarp={setWarping} />}
       {screen === 'space' && <Overview key="space" name={profile?.name} titleRef={title} />}
       {screen === 'wardrobe' && <section className="hud-page module-page wardrobe-page" key="wardrobe" aria-labelledby="work-title">
         <Suspense fallback={loading('正在打开我的衣橱…')}>
@@ -141,7 +156,7 @@ export default function CorePreview() {
       </section>}
       {screen === 'storage' && <section className="hud-page storage-page" key="storage" aria-labelledby="work-title">
         <Suspense fallback={loading('正在打开我的收纳箱…')}>
-          <StorageWorkspace target={intent?.target} create={intent?.create} nonce={intent?.n} />
+          <StorageWorkspace reducedMotion={reduced} target={intent?.target} create={intent?.create} nonce={intent?.n} />
         </Suspense>
       </section>}
     </main>
@@ -152,8 +167,8 @@ export default function CorePreview() {
     {settings && <Modal title="浏览设置" theme="dark" onClose={() => setSettings(false)}><div className="core-review">
       <label className="check-label"><input type="checkbox" checked={manualReduce} onChange={event => setManualReduce(event.target.checked)} />减少动态效果</label>
       {systemReduce && <p>系统已要求减少动态效果。</p>}
-      <p>衣橱、收纳箱和本机档案都只保存在这台设备的浏览器里，暂未启用账户验证与云同步。</p>
-      <div className="archive-links"><a href="/design-preview?direction=a">A · 空间门廊</a><a href="/design-preview?direction=b">B · 生活藏品</a></div>
+      <AccountPanel account={account} exit={() => { setSettings(false); location.hash = 'arrival'; }} />
+      {!hosted && <div className="archive-links"><a href={archivePath + '?direction=a'}>A · 空间门廊</a><a href={archivePath + '?direction=b'}>B · 生活藏品</a></div>}
     </div></Modal>}
   </div>;
 }

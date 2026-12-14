@@ -10,23 +10,41 @@
     "preview": "vite preview --host 127.0.0.1",
     "test": "node tests/browser.mjs",
     "test:core": "node tests/core-browser.mjs",
-    "test:storage": "node tests/storage-browser.mjs"
+    "test:storage": "node tests/storage-browser.mjs",
+    "db:generate": "drizzle-kit generate",
+    "build:server": "tsc -p server && esbuild server/index.ts --bundle --format=esm --target=es2022 --outfile=dist/server/index.js",
+    "build:cloud": "npm run typecheck && vite build --mode cloud --outDir dist/client && npm run build:server",
+    "test:server": "npm run build:server && node --test tests/server.mjs",
+    "build:html": "node scripts/build-standalone.mjs",
+    "test:html": "node tests/standalone.mjs",
+    "test:cloud": "node tests/cloud-browser.mjs",
+    "test:account": "node tests/entry-account.mjs",
+    "test:viewport": "node tests/storage-viewport.mjs",
+    "test:workflows": "node tests/storage-workflows.mjs",
+    "test:model": "node --test tests/storage-model.mjs",
+    "verify": "node scripts/verify.mjs"
   },
   "dependencies": {
+    "@fontsource-variable/geist": "^5.2.0",
+    "@fontsource-variable/inter": "^5.2.0",
+    "motion": "^12.23.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "three": "0.180.0",
-    "motion": "^12.23.0",
-    "@fontsource-variable/inter": "^5.2.0",
-    "@fontsource-variable/geist": "^5.2.0"
+    "zod": "^3.25.76"
   },
   "devDependencies": {
+    "@cloudflare/workers-types": "^5.20261210.1",
     "@types/react": "^19.2.0",
     "@types/react-dom": "^19.2.0",
     "@types/three": "0.180.0",
     "@vitejs/plugin-react": "^5.1.0",
+    "drizzle-kit": "^0.31.8",
+    "drizzle-orm": "^0.45.2",
+    "esbuild": "^0.27.4",
+    "miniflare": "^4.20260730.0",
+    "playwright-core": "^1.56.0",
     "typescript": "~5.9.3",
-    "vite": "^7.2.0",
-    "playwright-core": "^1.56.0"
+    "vite": "^7.2.0"
   }
 }

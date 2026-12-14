@@ -9,6 +9,9 @@ export type Item = {
   name: string;
   note: string;
   quantity?: number;
+  tags?: string[];
+  expiresOn?: string;
+  remindOn?: string;
   photo?: string;
   sample?: boolean;
   updatedAt?: number;
@@ -19,6 +22,7 @@ export type SubBox = {
   id: string;
   name: string;
   items: Item[];
+  boxes?: SubBox[];
 };
 
 /** 家具的一层（抽屉 / 隔板 / 挂钩区 / 托盘），同时支持直放物品与嵌套子收纳盒 */
@@ -54,12 +58,19 @@ export type Room = {
   name: string;
   kind?: '3d' | 'photo';
   photo?: string;
-  furniture?: Furniture[];
-  cabinet: Cabinet;
+  furniture: Furniture[];
   world: World;
 };
 
-export type Home = { version: 1; revision: number; rooms: Room[] };
+export type TrashValue =
+  | { kind: 'room'; value: Room }
+  | { kind: 'furniture'; roomId: string; value: Furniture }
+  | { kind: 'box'; roomId: string; drawerId: string; value: SubBox }
+  | { kind: 'item'; roomId: string; drawerId: string; value: Item };
+export type TrashEntry = TrashValue & { id: string; deletedAt: number; path: string; index: number };
+export type Home = { version: 2; revision: number; rooms: Room[]; trash: TrashEntry[] };
+export const maxBoxDepth = 12;
+export const maxQuantity = 99999;
 export type Position = { roomId: string; drawerId: string };
 export const homeName = '我的家';
 
@@ -94,81 +105,70 @@ export function normalizeFinish(finish?: string): Finish {
   return 'oak';
 }
 
-/** 将旧版单柜房间自动升级为多家具结构，并保持 cabinet 字段同步以兼容历史读取 */
-export function normalizeRoom(room: Room): Room {
-  if (!Array.isArray(room.furniture) || !room.furniture.length) {
-    const cx = Math.max(1, Math.min(8, room.world?.chest?.[0] ?? 6));
-    const cz = Math.max(1, Math.min(6, room.world?.chest?.[1] ?? 2));
-    room.furniture = [{
-      id: room.cabinet?.id || 'window-cabinet',
-      name: room.cabinet?.name || '窗边矮柜',
-      kind: 'sideboard',
-      finish: normalizeFinish(room.cabinet?.finish),
-      x: cx,
-      z: cz,
-      turn: room.cabinet?.turn ?? 0,
-      hx: 52,
-      hy: 56,
-      drawers: (room.cabinet?.drawers ?? [{ id: 'drawer-1', items: [] }]).map(d => ({
-        ...d,
-        boxes: Array.isArray(d.boxes) ? d.boxes : [],
-      })),
+type LegacyRoom = Omit<Room, 'furniture'> & { furniture?: Furniture[]; cabinet?: Cabinet };
+
+/** 仅在 v1 导入边界读取旧版单柜。新格式允许真的空房间，抽屉只有一份。 */
+function upgradeRoom(input: LegacyRoom): Room {
+  const { cabinet, ...room } = input;
+  let furniture = input.furniture;
+  if (!furniture && cabinet) {
+    furniture = [{
+      id: cabinet.id, name: cabinet.name, kind: 'sideboard', finish: normalizeFinish(cabinet.finish),
+      x: Math.max(1, Math.min(8, room.world.chest[0])), z: Math.max(1, Math.min(6, room.world.chest[1])),
+      turn: cabinet.turn, hx: 52, hy: 56, drawers: cabinet.drawers,
     }];
-  } else {
+  }
+  if (!Array.isArray(furniture)) return badRecord();
+  for (const f of furniture) f.finish = normalizeFinish(f.finish);
+  return { ...room, kind: room.kind ?? '3d', furniture };
+}
+
+export function upgradeHome(input: unknown): Home {
+  if (!object(input) || !Array.isArray(input.rooms) || !input.rooms.length) return badRecord();
+  if (input.version === 2) return input as Home;
+  if (input.version !== 1) throw new Error('此收纳记录需要其他版本的 MyLife，原记录已保留。');
+  const rooms = input.rooms.map(upgradeRoom);
+  // 旧独立版的柜子、抽屉与物品编号只在单间内唯一。重复时确定性地重编，避免两次读取产生不同定位。
+  const used = new Set<string>(rooms.map(r => r.id));
+  function register(object: { id: string }) {
+    let serial = 1;
+    const original = object.id;
+    while (used.has(object.id)) object.id = original + '-' + ++serial;
+    used.add(object.id);
+  }
+  for (const room of rooms) {
     for (const f of room.furniture) {
-      f.finish = normalizeFinish(f.finish);
-      if (!Array.isArray(f.drawers) || !f.drawers.length) f.drawers = [{ id: crypto.randomUUID(), name: '第 1 层', items: [], boxes: [] }];
-      for (const d of f.drawers) {
-        if (!Array.isArray(d.items)) d.items = [];
-        if (!Array.isArray(d.boxes)) d.boxes = [];
+      register(f);
+      for (const slot of f.drawers.flatMap(flattenSlots)) {
+        register(slot);
+        slot.items.forEach(register);
       }
     }
   }
-  if (!room.kind) room.kind = '3d';
-  syncPrimaryCabinet(room);
-  return room;
+  return { version: 2, revision: input.revision as number, rooms, trash: [] };
 }
 
-export function syncPrimaryCabinet(room: Room) {
-  const first = room.furniture?.[0];
-  if (!first) return;
-  room.cabinet = {
-    id: first.id,
-    name: first.name,
-    width: room.cabinet?.width ?? 245,
-    turn: first.turn,
-    finish: first.finish,
-    drawers: first.drawers,
-  };
-  if (!room.world) room.world = { blocks: [], chest: [Math.round(first.x), Math.round(first.z)], chestY: 0 };
-  else room.world.chest = [Math.round(first.x), Math.round(first.z)];
+export const furnitureOf = (room: Room) => room.furniture;
+
+export function flattenSlots(layer: Drawer): Drawer[] {
+  return [layer, ...(layer.boxes ?? []).flatMap(flattenSlots)];
 }
 
-export function normalizeHome(home: Home): Home {
-  if (!Array.isArray(home.rooms) || !home.rooms.length) return initialHome();
-  for (const room of home.rooms) normalizeRoom(room);
-  return home;
-}
-
-export function furnitureOf(room: Room): Furniture[] {
-  normalizeRoom(room);
-  return room.furniture!;
+export function contentCount(layer: Drawer) {
+  return flattenSlots(layer).reduce((n, slot) => n + slot.items.length, 0);
 }
 
 export function furnitureItemCount(f: Furniture): number {
-  return f.drawers.reduce((sum, d) => {
-    const direct = d.items.reduce((s, it) => s + (it.quantity ?? 1), 0);
-    const nested = (d.boxes ?? []).reduce((bs, b) => bs + b.items.reduce((s, it) => s + (it.quantity ?? 1), 0), 0);
-    return sum + direct + nested;
-  }, 0);
+  return f.drawers.flatMap(flattenSlots).reduce((n, slot) =>
+    n + slot.items.reduce((sum, item) => sum + (item.quantity ?? 1), 0), 0);
 }
 
 export function furnitureEntryCount(f: Furniture): number {
-  return f.drawers.reduce((sum, d) => sum + d.items.length + (d.boxes ?? []).reduce((bs, b) => bs + b.items.length, 0), 0);
+  return f.drawers.reduce((n, layer) => n + contentCount(layer), 0);
 }
 
 export function furnitureBoxCount(f: Furniture): number {
-  return f.drawers.reduce((sum, d) => sum + (d.boxes?.length ?? 0), 0);
+  return f.drawers.flatMap(flattenSlots).length - f.drawers.length;
 }
 
 export function roomEntryCount(room: Room): number {
@@ -371,7 +371,6 @@ export function initialHome(): Home {
     kind: '3d',
     furniture: [studySideboard, studyBookcase, studyPegboard, studyCart],
     world: { blocks: [], chest: [6, 2], chestY: 0 },
-    cabinet: { id: studySideboard.id, name: studySideboard.name, width: 245, turn: 0, finish: 'walnut', drawers: studySideboard.drawers },
   };
   const living: Room = {
     id: 'living',
@@ -379,69 +378,56 @@ export function initialHome(): Home {
     kind: '3d',
     furniture: [livingSideboard, livingTrunk],
     world: { blocks: [], chest: [5, 2], chestY: 0 },
-    cabinet: { id: livingSideboard.id, name: livingSideboard.name, width: 245, turn: 0, finish: 'walnut', drawers: livingSideboard.drawers },
   };
 
-  return { version: 1, revision: 0, rooms: [study, living] };
+  return { version: 2, revision: 0, rooms: [study, living], trash: [] };
 }
 
-export type SlotEntry = {
-  roomId: string;
+/** 新账号不写入演示物品。为首个房间保留四件可自行布置的空家具。 */
+export function emptyHome(): Home {
+  const home = initialHome();
+  home.rooms = home.rooms.slice(0, 1);
+  for (const f of home.rooms[0].furniture) for (const d of f.drawers) {
+    d.items = [];
+    d.boxes = [];
+  }
+  return home;
+}
+
+export type SlotEntry = Position & {
   roomName: string;
   furnitureId: string;
   furnitureName: string;
-  drawerId: string;
   layerId: string;
   boxId?: string;
   name: string;
   path: string;
   items: Item[];
+  ancestors: string[];
 };
 
-export function slotPath(room: Room, furniture: Furniture, layerIndex: number, box?: SubBox) {
+export function slotPath(room: Room, furniture: Furniture, layerIndex: number, boxes: SubBox[] = []) {
   const layer = furniture.drawers[layerIndex];
-  const parts = [homeName, room.name, furniture.name, drawerName(furniture.drawers.length, layerIndex, layer?.name)];
-  if (box) parts.push(box.name);
-  return parts.join(' › ');
+  return [homeName, room.name, furniture.name, drawerName(furniture.drawers.length, layerIndex, layer.name),
+    ...boxes.map(box => box.name)].join(' › ');
 }
 
-export function drawerPath(room: Room, index: number) {
-  const first = furnitureOf(room)[0];
-  return first ? slotPath(room, first, index) : [homeName, room.name].join(' › ');
-}
-
-/** 扁平枚举全屋所有可存放位（包含每件家具的每一层 + 每个嵌套子收纳盒） */
 export function allDrawers(home: Home): SlotEntry[] {
   const list: SlotEntry[] = [];
   for (const room of home.rooms) {
-    for (const f of furnitureOf(room)) {
+    for (const f of room.furniture) {
       f.drawers.forEach((layer, i) => {
-        const layerLabel = drawerName(f.drawers.length, i, layer.name);
-        list.push({
-          roomId: room.id,
-          roomName: room.name,
-          furnitureId: f.id,
-          furnitureName: f.name,
-          drawerId: layer.id,
-          layerId: layer.id,
-          name: layerLabel,
-          path: slotPath(room, f, i),
-          items: layer.items,
-        });
-        for (const box of layer.boxes ?? []) {
+        const label = drawerName(f.drawers.length, i, layer.name);
+        function visit(slot: Drawer, boxes: SubBox[]) {
           list.push({
-            roomId: room.id,
-            roomName: room.name,
-            furnitureId: f.id,
-            furnitureName: f.name,
-            drawerId: box.id,
-            layerId: layer.id,
-            boxId: box.id,
-            name: `${layerLabel} › ${box.name}`,
-            path: slotPath(room, f, i, box),
-            items: box.items,
+            roomId: room.id, roomName: room.name, furnitureId: f.id, furnitureName: f.name,
+            drawerId: slot.id, layerId: layer.id, boxId: boxes.at(-1)?.id,
+            name: [label, ...boxes.map(box => box.name)].join(' › '), path: slotPath(room, f, i, boxes),
+            items: slot.items, ancestors: boxes.map(box => box.id),
           });
+          for (const box of slot.boxes ?? []) visit(box, [...boxes, box]);
         }
+        visit(layer, []);
       });
     }
   }
@@ -449,11 +435,12 @@ export function allDrawers(home: Home): SlotEntry[] {
 }
 
 export function searchDrawers(home: Home, query: string) {
-  const terms = query.trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
+  const terms = query.normalize('NFKC').trim().toLocaleLowerCase().split(/\s+/).filter(Boolean);
   return allDrawers(home).map(slot => ({
     ...slot,
     items: slot.items.filter(item => {
-      const text = [item.name, item.note, slot.path].join(' ').toLocaleLowerCase();
+      const text = [item.name, item.note, ...(item.tags ?? []), item.remindOn, item.expiresOn, slot.path]
+        .join(' ').normalize('NFKC').toLocaleLowerCase();
       return terms.every(term => text.includes(term));
     }),
   })).filter(slot => !terms.length || slot.items.length);
@@ -462,25 +449,31 @@ export function searchDrawers(home: Home, query: string) {
 export function roomById(home: Home, id: string) {
   const room = home.rooms.find(r => r.id === id);
   if (!room) throw new Error('房间记录已更新，请重新打开。');
-  normalizeRoom(room);
   return room;
 }
 
-export function locateSlot(home: Home, position: Position): { room: Room; furniture: Furniture; layer: Drawer; layerIndex: number; box?: SubBox } | null {
+function boxPath(slot: Drawer, id: string): SubBox[] | null {
+  if (slot.id === id) return [];
+  for (const box of slot.boxes ?? []) {
+    const path = boxPath(box, id);
+    if (path) return [box, ...path];
+  }
+  return null;
+}
+
+export function locateSlot(home: Home, position: Position) {
   const room = home.rooms.find(r => r.id === position.roomId);
   if (!room) return null;
-  for (const furniture of furnitureOf(room)) {
-    for (let i = 0; i < furniture.drawers.length; i++) {
-      const layer = furniture.drawers[i];
-      if (layer.id === position.drawerId) return { room, furniture, layer, layerIndex: i };
-      const box = (layer.boxes ?? []).find(b => b.id === position.drawerId);
-      if (box) return { room, furniture, layer, layerIndex: i, box };
+  for (const furniture of room.furniture) {
+    for (const [layerIndex, layer] of furniture.drawers.entries()) {
+      const boxes = boxPath(layer, position.drawerId);
+      if (boxes) return { room, furniture, layer, layerIndex, boxes, box: boxes.at(-1), parent: boxes.at(-2) ?? layer };
     }
   }
   return null;
 }
 
-export function drawerAt(home: Home, position: Position): { id: string; items: Item[] } {
+export function drawerAt(home: Home, position: Position): Drawer {
   const found = locateSlot(home, position);
   if (!found) throw new Error('收纳位置已调整，请重新选择存放位置。');
   return found.box ?? found.layer;
@@ -526,6 +519,7 @@ function object(value: unknown): value is Record<string, unknown> {
 function badRecord(): never { throw new Error('无法识别这份记录，请选择从独立版导出的 JSON 文件。'); }
 
 export async function readLegacyRoom(file: File): Promise<Room> {
+  if (file.size > 64 * 1024 * 1024) throw new Error('文件超过 64 MB。');
   const input = await file.text();
   let data: unknown;
   try { data = JSON.parse(input); } catch { return badRecord(); }
@@ -573,12 +567,20 @@ export async function readLegacyRoom(file: File): Promise<Room> {
   const fingerprint = sourceId || Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(JSON.stringify(record)))),
     byte => byte.toString(16).padStart(2, '0')).join('');
   const finish = normalizeFinish(typeof cab.finish === 'string' ? cab.finish : 'oak');
-  const room: Room = {
+  const room: LegacyRoom = {
     id: 'import-' + fingerprint,
     name: record.room.trim(),
     kind: '3d',
     world,
     cabinet: { id: 'window-cabinet', name: cab.name.trim(), width: cab.width, turn: cab.turn, finish, drawers },
   };
-  return normalizeRoom(room);
+  const upgraded = upgradeRoom(room);
+  for (const furniture of upgraded.furniture) {
+    furniture.id = crypto.randomUUID();
+    for (const layer of furniture.drawers) {
+      layer.id = crypto.randomUUID();
+      for (const item of layer.items) item.id = crypto.randomUUID();
+    }
+  }
+  return upgraded;
 }

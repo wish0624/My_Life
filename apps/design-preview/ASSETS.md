@@ -2,7 +2,7 @@
 
 ## VESPER 入口、流转世界与模块总览
 
-入口的 **VESPER 纳米光弧环核心**（Mark 85 极简光学）由界面内 SVG 绘制（`src/entry/VesperEntry.tsx`），配合 Atlas 风格的 `224×224` 双轨圆形入口。点击核心后淡入 1:1 对齐 Atlas 比例的 430px 无模糊高光半透明登录卡（含顶部半透明快捷入口、「或」分割线、深色输入框与亮白提交按钮），背景播放本地预烘焙的 Three.js WebGL 3D 高斯粒子海浪流转视频（`public/assets/vesper-worlds.mp4`，1280×720 / 24fps / 20s / H.264，静态首帧 `public/assets/vesper-worlds-poster.jpg` 供减少动态效果时回退），串联云海崖顶神殿、高山峡谷瀑布、古典万神殿穹顶与极光冰川镜湖 4 个写实人文与自然场景，以及 3.8 万凝聚 RGB 高斯粒子海浪 + 深空星野 + 3D 视锥传送框转场。
+入口的 **VESPER 纳米光弧环核心**（Mark 85 极简光学）由界面内 SVG 绘制（`src/entry/VesperEntry.tsx`），配合 Atlas 风格的 `224×224` 双轨圆形入口。点击核心后淡入参考 Atlas 比例的 430px 无模糊高光半透明登录卡（含顶部半透明快捷入口、「或」分割线、深色输入框与亮白提交按钮），背景播放本地预烘焙的 Three.js WebGL 3D 高斯粒子海浪流转视频（`public/assets/vesper-worlds.mp4`，1280×720 / 24fps / 20s / H.264，静态首帧 `public/assets/vesper-worlds-poster.jpg` 供减少动态效果时回退），串联云海崖顶神殿、高山峡谷瀑布、古典万神殿穹顶与极光冰川镜湖 4 个写实人文与自然场景，以及 3.8 万凝聚 RGB 高斯粒子海浪 + 深空星野 + 3D 视锥传送框转场。
 
 「我的收纳箱」3D 现代暖木建筑空间（`src/storage/studioScene.ts`）使用程序化 `PMREMGenerator` 暖光影棚环境反射、Canvas PBR 橡木/胡桃木纹与角落环境光遮蔽、左侧日光窗与抽屉内部暖光 `PointLight`；**Apple 极简家具画廊**与**右侧 2 列方图抽屉检查器**配备 5 张统一 `#f6f4ef` 暖白影棚 3D 孤立家具产品图与 8 张 320×320 实物影棚方图（均由内置 ImageGen 生成并本地压缩为 WebP，存放于 `public/assets/storage-studio/`）。
 
@@ -20,6 +20,10 @@
 Create ONE ultra-wide 3:1 landscape product-render sprite sheet for a high-end sci-fi cockpit module selector. EXACT layout: three independent isolated objects in three equal square cells, no drawn cell borders. Each on an identical thin circular gunmetal instrument pedestal with a single glowing ice-cyan ring, in the center of its own cell, scaled to the same size with generous black margins. Left at x=1/6: an elegant 3D polished titanium clothes hanger floating above the pedestal, layered thin cyan holographic echoes behind it. Center at x=1/2: a smooth adult head and shoulders holographic bust viewed three-quarter angle, rendered in luminous cyan contour scan lines and transparent smoked glass above its pedestal. Right at x=5/6: a single short tailored jacket on an invisible torso, silver and cyan precision wireframe technical garment with warm amber seam highlights above its pedestal. Realistic cinematic CAD visualization, beautiful machining, strong volumetric studio depth, elegant small details, three large clean legible silhouettes. The entire background is solid pitch black #000000 with absolutely no wall, floor or horizon, no grid, no text, no icons, no letters, no watermarks, no UI or frame. Each isolated pedestal/object strictly fits inside the central 78% of its own square for use as an application asset atlas. 3072 x 1024.
 
 </details>
+
+## 资源加载与隐私
+
+入口唤醒前不设置视频源，用户要求减少动态效果时只显示海报。`npm run build:html` 内嵌 MP4、海报、影棚图、衣橱样片、字体与许可声明。示例图在备份中转为数据 URL。用户上传的照片仅来自运行时，不进入构建产物和验收截图。
 
 ## 摄影与字体
 

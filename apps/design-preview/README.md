@@ -1,74 +1,35 @@
-# MyLife Design Preview
+# MyLife · VESPER
 
-独立的 P0 视觉实验室，依据 main 的 `0471bcb` 七份设计规范实现。规范原文保持不变；此应用不替代正式首页，不包含业务后端、数据库或 AI 接口。
+React 19、TypeScript、Vite 和 Three.js。主线包括入口、总览、我的衣橱和我的收纳箱。历史 A/B 样张仅供设计对照。
 
-## 当前评审：C / 光启
+| 使用方式 | 记录范围 | 启动或构建 |
+| --- | --- | --- |
+| 私人站点 | 受邀 ChatGPT 账号，支持跨设备同步 | [访问和发布说明](PRIVATE-DEPLOYMENT.md) |
+| 单文件预览 | 当前浏览器的独立预览区，包含示例 | `npm run build:html` 生成 `.qa/MyLife.html` |
+| 本机开发 | 标准 localStorage 与 IndexedDB，支持已有本机数据 | `npm run dev` 或 Windows 的 `start-preview.cmd` |
 
-[打开光启控制台](http://127.0.0.1:4173/design-preview/core)。点击核心点火，选择模块，再进入所选模块的独立工作区。整个流程采用一屏一页的金属与全息面板。数字衣橱支持筛选和收藏，虚拟形象支持查看参考样片，穿搭工作台支持组合样片。[三屏操作与验收说明](CORE-PREVIEW.md)
+离线验收下载生成的 **MyLife.html** 后用现代浏览器打开，允许本机存储。所有字体、图片、MP4 和代码已内嵌。部分受管理的浏览器和手机文件预览器会禁止本地 HTML 执行或持久化。浏览器可能按文件路径隔离数据，移动或覆盖前先备份。
 
-## 本地启动
+## 开发
 
-Windows 上可以直接双击本目录的 **`start-preview.cmd`**。它会复用已运行的预览，或在后台启动本地服务，确认服务就绪后打开默认浏览器。关闭启动窗口或浏览器不会关闭服务；重启电脑后再次双击即可。日志位于 `.qa/preview-server.log`。
+建议 Node.js 24，浏览器测试需要系统中已安装的 Chrome、Edge 或 Chromium。可通过 `BROWSER_PATH` 指定可执行文件。
 
-请通过浏览器地址栏访问下面的 `http://127.0.0.1:4173/...` 地址。不要双击 `index.html`、`dist/index.html` 或 `.tsx` 文件：这些文件依赖 Vite 服务，直接以 `file://` 打开无法运行本应用。如果聊天中的链接无法打开，请完整复制到本机浏览器地址栏；本机指运行服务的同一台电脑，当前为 GAOYU-HR。
-
-需要 Node.js 22.12+。在本目录执行：
-
-```powershell
+```sh
 npm ci
 npm run dev
 ```
 
-打开 **http://127.0.0.1:4173/design-preview**。A / B 也可以直接访问：
+开发服务器默认仅监听这台电脑的 4173 端口。根目录、`/design-preview` 和 `/design-preview/core` 默认打开 VESPER。历史样张可通过 `/design-preview?direction=a` 和 `/design-preview?direction=b` 访问。
 
-- A：`/design-preview?direction=a`
-- B：`/design-preview?direction=b`
+## 构建与验证
 
-服务仅绑定本机。根路径、默认预览路径和两个 Windows 启动脚本均进入光启控制台。手动执行 `npm run dev` 时需保留终端，双击启动入口时由后台服务提供预览。
-
-## 两套方向
-
-以下保留上一轮的历史对照。A/B 未获用户认可；表中的推荐是当时的提案，不是当前结论。当前评审入口为上方方案 C。
-
-| | A / 空间门廊 | B / 生活藏品 |
-| --- | --- | --- |
-| 字体 | Inter Variable | Geist Variable |
-| Hero | 原创 CSS 门廊、石质基座、摄影藏品 | 摄影陈列、物件式叠层、材质色卡 |
-| 构图 | 稳定建筑框景与留白 | 非对称照片比例与编辑式陈列 |
-| 优点 | 品牌空间感强，容纳未来生活模块 | 首期衣橱定位直观，生活气息更强 |
-| 取舍 | 依赖精细比例；需用文案解释衣橱入口 | 更依赖摄影质量；可能被理解为时尚内容站 |
-| 推荐 | **推荐作为主方向**，再由用户审美确认 | 保留为衣橱展示与内容编排参考 |
-
-两案共用语义色、尺寸、组件交互、Mixed Theme 与 Motion 规则；不是单纯换颜色。中文暂使用规范允许的设备字体回退，Noto Sans SC 品牌样张及最终字标仍需确认。
-
-## D-01 至 D-06
-
-- D-01：实际加载本地 Inter / Geist 字体；顶部切换方案即比较字标、标题与正文。
-- D-02：Dark Hero、Light 内容和双主题组件面板；暗区/亮区触发弹窗分别继承主题。
-- D-03：两个独立 Hero 构图，桌面、平板与手机重排；摄影本地存放，CSS 场景原创。
-- D-04：衣橱 CTA 可打开筛选/选择/空态演示；筹备中模块可开关对照，始终不可进入。
-- D-05：有限媒体视差、卡片反馈、方案淡变、按下/焦点/Loading；统一线性 SVG 图标；系统/站内 reduced motion。
-- D-06：同一公开摄影在 Avatar 中性舞台与 Outfit 深色舞台切换，Light 控制区、标签选中与预览弹窗可操作；照片不变色、不伪装成 AI 结果。
-
-## 真实交互
-
-衣橱筛选与 Radio 选择；输入校验；防重复保存演示；Loading / Success；禁用按钮解释；Light / Dark Dialog；菜单与锚点；键盘焦点与 Escape 关闭；原入口焦点恢复；方案 URL 与浏览器返回；系统减少动态效果优先。所有数据仅存在于当前页面，刷新后重置。不会上传图片或联系业务服务。
-
-## 工程与验证
-
-React + TypeScript + Vite + Motion。共享 CSS Token 从现有规范映射；此原型用原生语义控件与 dialog，未引入完整组件框架或 GSAP/Three.js。Fontsource 仅用于本地 WOFF2 字体。Playwright Core 使用本机 Edge，不下载浏览器。
-
-```powershell
-npm run typecheck
-npm run build
-npm test
-npm run test:core
+```sh
+npm run verify
 ```
 
-浏览器检查需要先启动预览服务；可通过 `PREVIEW_URL` 覆盖地址、`EDGE_PATH` 指向本机 Chromium/Edge 可执行文件。自动截图和机器结果位于忽略的 `.qa/`。测试在 Windows 沙箱外使用独立临时浏览器配置，不读取个人浏览记录。
+命令会完成类型检查、本机构建、私有站点构建、单文件打包、模型及 Worker 测试、浏览器回归。它自行启动并关闭临时预览服务，使用临时测试身份和本地数据库。`npm run verify -- /path/to/MyLife.html` 可指定交付位置。
 
-详细验证范围和未测项目见 [QA.md](QA.md)，素材来源见 [ASSETS.md](ASSETS.md)。
-
-## 变更边界
-
-设计探索分支本地提交；没有推送、PR、合并、正式部署或 main 修改。高保真样张属于待评审方案；选择偏好只在本页反馈，不等于设计已批准。确认方向后再决定是否抽取到正式前端工程。
+- [操作和验收截图](CORE-PREVIEW.md)
+- [验证记录及单独复测方式](QA.md)
+- [素材与字体来源](ASSETS.md)
+- [产品与架构](../../MyLife_Project_Starter/README.md)

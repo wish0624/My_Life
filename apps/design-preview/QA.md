@@ -1,45 +1,43 @@
-# 本轮验证记录
+# MyLife 验证记录
 
-日期：2026-10-30。实际运行环境：Windows，Node.js 22.18.0，Edge 156.0.4314.50，Playwright Core，独立临时浏览器配置。
+2026 年 12 月 14 日在 Debian 13、Node.js 24.22.3、Chromium 156.0.8078.79 上运行 `npm run verify`，类型检查、三种构建与 83 项检查全部通过。浏览器测试使用 Playwright Core 无头模式和独立上下文，3D 采用 SwiftShader 软件渲染。
 
-## 已执行并通过
+## 结果
 
-- `npm run typecheck`；最终 `npm run build` 再次执行 TypeScript 检查并成功构建。
-- `npm test`：15 组浏览器检查全部通过，控制台错误 0、同源失败响应 0。
-- `/design-preview` 返回 200，A/B 查询参数可直达，切换改变真实内容、构图和字体，浏览器返回恢复原方案；根路径保持正式首页边界。
-- 两案分别检查 320、390、479、480、600、767、768、900、1023、1024、1279、1280、1440px，无页面横向溢出。
-- 实际鼠标 hover / 按下颜色不同；表单错误、Loading、防重复提交与 Success 可操作。
-- Dialog 中 Tab / Shift+Tab 循环、Escape 和关闭按钮可用，关闭恢复原触发器焦点与页面滚动；Light / Dark 弹层继承正确主题。
-- 衣橱筛选、Radio 选择、空态恢复、D-04 未开放模块静态展示、D-06 舞台主题切换通过。
-- 快速反复切换方案、菜单打开/关闭后无残留模态或滚动锁。
-- 系统 reduced-motion 的运行时切换与站内开关均通过；CSS 动画停止，必要淡变仍符合规范。
-- 启用 `hasTouch / isMobile` 的 390px 浏览器上下文实际 tap 菜单与关闭按钮；另检查 844×390 横屏、1024×600 短视口及根字号 200% 内容重排。
-- 滚动实际加载所有本地图片，并确认当前方案的字体完成加载；未使用方案字体按需加载。
-- CSS 变量引用检查无未定义项；本次变更不修改原有规范文档。
+| 命令 | 通过 | 重点覆盖 |
+| --- | ---: | --- |
+| `npm run test:model` | 9/9 | 旧数据升级、嵌套移动、层数保护、碰撞、损坏输入与回收 |
+| `npm run test:server` | 6/6 | 未登录和过期身份、同源校验、并发写入、恢复点、照片归属及清理 |
+| `npm run test:account` | 4/4 | 入口焦点、键盘、名称、损坏档案、写入拒绝、减少动态效果及触控 |
+| `npm run test:viewport` | 4/4 | 390px 布置和定位、横竖屏、WebGL 丢失及无 WebGL 时的画廊 |
+| `npm run test:workflows` | 10/10 | 照片、盒中套盒、整盒迁移、到期筛选、批量操作、跨页冲突和备份 |
+| `npm run test:cloud` | 10/10 | 两个身份、多个设备上下文、断网与版本冲突、相册隔离、衣橱和访问撤回 |
+| `npm run test:storage` | 8/8 | 3D、画廊、跨房间查找、独立版迁移、标签页同步和触屏 |
+| `npm run test:core` | 13/13 | VESPER、总览、衣橱、路由、主题与移动端导航 |
+| `npm test` | 14/14 | 历史 A/B 样张、组件、布局和交互回归 |
+| `npm run test:html -- .qa/MyLife.html --cloud` | 5/5 | 内嵌视频与图片、离线交互、无外部请求、备份往返与照片校验 |
 
-已修复浏览器测试发现的两处实际问题：原生 Dialog 的末端 Tab 越界、Motion 库当前版本不动态刷新 reduced-motion hook。前者补充显式焦点循环，后者由可清理的 matchMedia 订阅驱动。
+本次单文件约 20.17 MiB，包含 18 个媒体文件及 12 份许可。测试确认 1440 × 900 视口的核心按钮为居中 224 × 224，唤醒前不加载视频，之后可播放内嵌的 20 秒 1280 × 720 MP4。离线备份在本地 Worker 上导入后修改数量，再导出到另一离线浏览器上下文，核对嵌套位置、数量和照片的 SHA-256。
 
-## 实测文件体积
+## 复测
 
-Vite 最终构建输出：JS 120.46 kB gzip，CSS 8.01 kB gzip；两套字体共 77.66 kB。三张 WebP 总计 513,904 bytes；A Hero 使用夹克图，B Hero 两图共 433,968 bytes。下方图片使用 lazy loading。字体、JS、CSS 和 Hero 图像文件体积均在既定预算内。
+从 `apps/design-preview` 运行以下命令。浏览器由 `tests/browser-path.mjs` 查找，可用 `BROWSER_PATH` 指定 Chrome、Chromium 或 Edge。
 
-这是构建/文件大小证据，不等于弱网首屏时间实测。
+```sh
+npm ci
+npm run verify
+```
 
-## 截图与机器结果
+默认生成 `.qa/MyLife.html`。可用 `npm run verify -- /path/to/MyLife.html` 指定交付路径。完整验证会自动启动并关闭临时预览服务。
 
-运行测试生成 `.qa/browser-report.json` 和：
+- 单跑本机浏览器套件时先启动 `npm run dev`。如使用其他端口，用环境变量 `PREVIEW_URL` 指向服务根地址，末尾不加斜杠。
+- 单跑 Worker 和云端浏览器套件前执行 `npm run build:cloud`。单独验收离线版先执行 `npm run build:html`，再执行 `npm run test:html`。加上文件路径和 `--cloud` 可覆盖账号往返，需先完成云端构建。
+- 原始截图和报告生成在 `.qa/` 及子目录内。[验收图集和操作步骤](CORE-PREVIEW.md)链接到本次选取并目视检查的 14 张原始截图。账号截图使用测试身份，带示例库存的画面来自离线版或本机测试。
 
-- a-desktop.png / b-desktop.png（1440×1000）
-- a-tablet.png / b-tablet.png（768×1024）
-- a-mobile.png / b-mobile.png（390px 全页，滚动加载素材后截取）
-- components.png / studio.png
+## 验证边界
 
-截图来自真实页面，不替代可运行的 React 应用。桌面两案、平板以及组件和工作台截图已做视觉检查。
+- 云端套件使用实际构建的 Worker、Miniflare 的临时 D1 和 R2，以及测试专用的身份注入。已通过平台检查私有发布、版本对应关系和数据表。执行环境的网络策略限制了正式网址访问，未用真实生产账号登录。
+- 受管理的 Chromium 限制 `file://` 导航。离线套件在断网上下文中直接提供交付文件的原始字节，阻止并记录其他请求。尚未覆盖各浏览器对本地文件持久化的差异。
+- 390px 和横屏为触控模拟，未做实体手机、生产网络或经校准的 Web Vitals 测量。截图用于目视检查，不作为与参考图逐像素一致的证明。
 
-## 尚未执行 / 待确认
-
-- 没有实体手机、Safari、Firefox 验证；浏览器视口/触摸模拟不是实体设备验收，软键盘与刘海安全区还需真机确认。
-- 没有校准网络/CPU 的 LCP、CLS、INP 测量或 10 秒帧时间 trace；这些仍是性能预算，不报告为已经达成。
-- 没有正式生产可访问性认证或业务后端测试；当前没有这些业务实现。
-- 字体最终选择、中文 Noto Sans SC 样张、字标、Hero 素材、文案及主题比例仍需用户审美确认。
-- 没有远端推送、PR、合并或云端发布。保留独立本地设计分支。
+[私人站点、数据边界和迁移](PRIVATE-DEPLOYMENT.md)

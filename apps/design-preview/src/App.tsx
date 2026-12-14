@@ -1,3 +1,4 @@
+import { standalone, archivePath } from './runtime';
 import { useEffect, useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { MotionConfig, motion } from 'motion/react';
@@ -105,12 +106,12 @@ export function App() {
     const url = new URL(location.href); url.searchParams.set('direction', value);
     history.pushState({}, '', url);
   }
-  if (!/^\/design-preview\/?$/.test(location.pathname)) return <div className="launch-page" data-theme="light"><span className="wordmark">MyLife.</span><Badge>独立设计实验室</Badge><h1>留一点空间，<br />给下一种可能。</h1><p>正式首页尚未实现。进入两套可交互的 P0 设计样张。</p><a className="button button--primary button--lg" href="/design-preview">打开 Design Preview <Icon name="arrow" /></a></div>;
+  if (!standalone && !/^\/design-preview\/?$/.test(location.pathname)) return <div className="launch-page" data-theme="light"><span className="wordmark">MyLife.</span><Badge>独立设计实验室</Badge><h1>留一点空间，<br />给下一种可能。</h1><p>正式首页尚未实现。进入两套可交互的 P0 设计样张。</p><a className="button button--primary button--lg" href={standalone ? "?#arrival" : archivePath}>打开 Design Preview <Icon name="arrow" /></a></div>;
   return <MotionConfig reducedMotion={reduced ? 'always' : 'user'} transition={{ duration: .24, ease: [.2, 0, 0, 1] }}>
     <div className={`app direction-${direction}`} data-theme="light">
       <a className="skip-link" href="#preview-main">跳到设计内容</a>
       <div className="lab-bar" ref={lab}>
-        <a className="lab-brand" href="/design-preview"><span className="lab-symbol">m.</span><span>DESIGN LAB <small>P0 / 视觉探索</small></span></a>
+        <a className="lab-brand" href={standalone ? "?#arrival" : archivePath}><span className="lab-symbol">m.</span><span>DESIGN LAB <small>P0 / 视觉探索</small></span></a>
         <div className="direction-switch" role="group" aria-label="设计方案">
           <button aria-pressed={direction === 'a'} onClick={() => choose('a')}><span>A</span> 空间门廊</button>
           <button aria-pressed={direction === 'b'} onClick={() => choose('b')}><span>B</span> 生活藏品</button>

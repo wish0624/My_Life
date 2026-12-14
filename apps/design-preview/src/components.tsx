@@ -1,3 +1,4 @@
+import { mediaUrl } from './runtime';
 import { useEffect, useId, useRef } from 'react';
 import type { ButtonHTMLAttributes, ReactNode } from 'react';
 
@@ -60,7 +61,7 @@ export function Badge({ children, kind = 'neutral' }: { children: ReactNode; kin
 }
 export function Photo({ name, alt, className = '', eager = false }: { name: 'jacket' | 'wardrobe' | 'portrait'; alt: string; className?: string; eager?: boolean }) {
   const ref = useRef<HTMLImageElement>(null);
-  return <img ref={ref} className={className} src={`/assets/${name}.webp`} alt={alt}
+  return <img ref={ref} className={className} src={mediaUrl('/assets/' + name + '.webp')} alt={alt}
     width={name === 'jacket' ? 800 : name === 'portrait' ? 720 : 1200}
     height={name === 'jacket' ? 1067 : name === 'portrait' ? 997 : 1500}
     loading={eager ? 'eager' : 'lazy'} fetchPriority={eager ? 'high' : 'auto'} decoding="async"
@@ -76,7 +77,9 @@ export function Modal({ title, theme, onClose, children, wide = false, sheet = f
     const previousOverflow = document.body.style.overflow;
     dialog.showModal();
     document.body.style.overflow = 'hidden';
-    dialog.querySelector<HTMLElement>('[data-dialog-heading]')?.focus();
+    const target = dialog.querySelector<HTMLElement>('[data-dialog-focus]') ?? dialog.querySelector<HTMLElement>('[data-dialog-heading]');
+    target?.focus();
+    target?.closest('details[open]')?.scrollIntoView({ block: 'nearest' });
     return () => {
       if (dialog.open) dialog.close();
       document.body.style.overflow = previousOverflow;
@@ -87,7 +90,7 @@ export function Modal({ title, theme, onClose, children, wide = false, sheet = f
     className={`dialog ${wide ? 'dialog--wide' : ''} ${sheet ? 'dialog--sheet' : ''}`}
     onKeyDown={e => {
       if (e.key !== 'Tab') return;
-      const candidates = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
+      const candidates = [...e.currentTarget.querySelectorAll<HTMLElement>('button:not(:disabled), a[href], summary, input:not(:disabled):not([type="hidden"]), select:not(:disabled), textarea:not(:disabled), [tabindex]:not([tabindex="-1"])')]
         .filter(el => el.getClientRects().length > 0 && getComputedStyle(el).visibility !== 'hidden');
       const stops = candidates.filter(el => {
         if (!(el instanceof HTMLInputElement) || el.type !== 'radio' || !el.name) return true;

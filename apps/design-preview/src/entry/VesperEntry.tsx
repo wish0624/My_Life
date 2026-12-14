@@ -1,14 +1,10 @@
+import { mediaUrl } from '../runtime';
 import { useEffect, useId, useRef, useState } from 'react';
-import type { FormEvent, PointerEvent } from 'react';
+import type { PointerEvent } from 'react';
 
-export type Profile = { name: string; createdAt: number };
-const KEY = 'mylife.profile';
-export function readProfile(): Profile | null {
-  try { const p = JSON.parse(localStorage.getItem(KEY) || 'null'); return p && typeof p.name === 'string' ? p : null; } catch { return null; }
-}
-function saveProfile(p: Profile | null) {
-  try { if (p) localStorage.setItem(KEY, JSON.stringify(p)); else localStorage.removeItem(KEY); } catch { /* 隐私模式下无法保存，仅本次有效 */ }
-}
+import { hosted } from '../cloud';
+import { signInPath, signOutPath } from './account';
+import type { Account } from './account';
 
 /** 方案 A · 纳米光弧环（Mark 85 极简光学）VESPER 核心：三层精密断续光弧 + 等离子透镜，无外围柱体。 */
 export function ArcReactor({ label = 'VESPER' }: { label?: string }) {
@@ -49,56 +45,66 @@ export function ArcReactor({ label = 'VESPER' }: { label?: string }) {
   </svg>;
 }
 
-/**
- * 入口：1:1 对齐 World Labs Atlas 两段式沉浸体验——
- * 第一段：居中 224×224 双轨圆形入口包裹纳米光弧环 VESPER 核心；
- * 第二段：核心淡出，WebGL 3D 深度与 6 万高斯粒子流转世界 MP4 显现，居中 430px 无模糊高光半透明卡片精确还原 Atlas 比例与留白。
- * 当前为本机档案，不做身份验证（不是安全措施）。
- */
-export function VesperEntry({ reduced, onEnter, onWarp }: { reduced: boolean; onEnter: () => void; onWarp: (on: boolean) => void }) {
-  const [profile, setProfile] = useState(readProfile);
+export function VesperEntry({ reduced, account, onEnter, onWarp }: {
+  reduced: boolean; account: Account; onEnter: () => void; onWarp: (on: boolean) => void;
+}) {
+  const { profile, remote, signedOut, error: connectionError } = account;
   const [stage, setStage] = useState<'gate' | 'card' | 'warp'>('gate');
   const [name, setName] = useState('');
+  const [error, setError] = useState('');
+  const [busy, setBusy] = useState(false);
   const core = useRef<HTMLButtonElement>(null);
   const field = useRef<HTMLInputElement>(null);
   const submit = useRef<HTMLButtonElement>(null);
   const tilt = useRef<HTMLSpanElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const card = useRef<HTMLFormElement>(null);
+  const waiting = hosted && !remote;
+  const play = !reduced && stage !== 'gate';
 
   useEffect(() => {
     const el = video.current;
     if (!el) return;
-    if (reduced) { el.pause(); return; }
-    void el.play().catch(() => undefined);
-  }, [reduced, stage]);
+    const sync = () => {
+      if (!play || document.hidden) el.pause();
+      else void el.play().catch(() => { /* Keep the poster if playback is unavailable. */ });
+    };
+    sync();
+    document.addEventListener('visibilitychange', sync);
+    return () => document.removeEventListener('visibilitychange', sync);
+  }, [play]);
 
   useEffect(() => {
     if (stage !== 'card') return;
-    const t = window.setTimeout(() => (profile ? submit.current : field.current)?.focus({ preventScroll: true }), reduced ? 0 : 420);
+    const t = window.setTimeout(() => {
+      if (card.current?.contains(document.activeElement)) return;
+      const target = field.current ?? submit.current ?? card.current?.querySelector('a');
+      target?.focus({ preventScroll: true });
+    }, reduced ? 0 : 250);
     return () => window.clearTimeout(t);
-  }, [stage, profile, reduced]);
+  }, [stage, !!profile, reduced, waiting, signedOut, !!connectionError]);
   useEffect(() => {
     if (stage !== 'warp') return;
     onWarp(true);
-    const t = window.setTimeout(onEnter, reduced ? 0 : 950);
+    const t = window.setTimeout(onEnter, reduced ? 0 : 740);
     return () => { window.clearTimeout(t); onWarp(false); };
   }, [stage, reduced, onEnter, onWarp]);
 
-  function enter(e: FormEvent) {
-    e.preventDefault();
-    if (!profile) {
-      const p = { name: name.trim() || '我', createdAt: Date.now() };
-      saveProfile(p); setProfile(p);
-    }
-    setStage('warp');
+  async function enter(quick: boolean) {
+    if (busy || stage !== 'card' || waiting) return;
+    setError(''); setBusy(true);
+    try {
+      if (!profile) await account.save(quick ? 'Vesper' : name);
+      setStage('warp');
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '暂时无法进入，请稍后重试。');
+      requestAnimationFrame(() => field.current?.focus());
+    } finally { setBusy(false); }
   }
-  function quickGuestEnter() {
-    const p = { name: 'Vesper', createdAt: Date.now() };
-    saveProfile(p); setProfile(p);
-    setStage('warp');
-  }
+
   function backToGate() {
-    setStage('gate');
+    if (busy) return;
+    setStage('gate'); setError('');
     requestAnimationFrame(() => core.current?.focus());
   }
   function lean(e: PointerEvent<HTMLButtonElement>) {
@@ -112,44 +118,55 @@ export function VesperEntry({ reduced, onEnter, onWarp }: { reduced: boolean; on
   return <section className="entry" data-stage={stage} aria-labelledby="entry-title"
     onKeyDown={e => { if (e.key === 'Escape' && stage === 'card') backToGate(); }}>
     <div className="entry-media" aria-hidden="true">
-      <video ref={video} className="entry-video" autoPlay={!reduced} loop muted playsInline preload="metadata"
-        poster="/assets/vesper-worlds-poster.jpg" src={reduced ? undefined : '/assets/vesper-worlds.mp4'} />
+      <video ref={video} className="entry-video" autoPlay={play} loop muted playsInline preload={play ? 'auto' : 'none'}
+        poster={mediaUrl('/assets/vesper-worlds-poster.jpg')} src={play ? mediaUrl('/assets/vesper-worlds.mp4') : undefined} />
       <div className="entry-scrim" />
     </div>
-
     <h1 id="entry-title" className="hud-sr">MyLife 入口</h1>
-
-    <div className="entry-gate">
-      <button ref={core} type="button" className="entry-core" aria-label="唤醒 VESPER 能源核心" aria-expanded={stage !== 'gate'} disabled={stage === 'warp'}
-        onClick={() => setStage(s => s === 'gate' ? 'card' : s)} onPointerMove={lean} onPointerLeave={settle}>
+    <div className="entry-gate" inert={stage !== 'gate'}>
+      <button ref={core} type="button" className="entry-core" aria-label="唤醒 VESPER 能源核心" aria-expanded={stage !== 'gate'}
+        onClick={() => { settle(); setStage('card'); }} onPointerMove={lean} onPointerLeave={settle}>
         <span className="entry-orbit" aria-hidden="true" />
         <span ref={tilt} className="entry-tilt"><ArcReactor /></span>
         <span className="entry-shimmer" aria-hidden="true" />
       </button>
-      <p className="entry-hint" aria-hidden={stage !== 'gate'}>轻触核心 · 唤醒 VESPER</p>
+      <p className="entry-hint">轻触核心 · 唤醒 VESPER</p>
     </div>
 
-    <form className="entry-card" onSubmit={enter} aria-hidden={stage === 'gate'} inert={stage === 'gate' ? true : undefined}>
-      <h2>{profile ? `欢迎回来，${profile.name}` : '登录 MyLife'}</h2>
-      {profile ? <>
+    <form className="entry-card" ref={card} onSubmit={e => { e.preventDefault(); void enter(false); }}
+      aria-hidden={stage !== 'card'} inert={stage !== 'card'} aria-busy={busy} noValidate>
+      <h2>{profile ? '欢迎回来，' + profile.name : hosted ? '登录 MyLife' : '进入 MyLife'}</h2>
+      {waiting ? <>
+        <div role="status" className="entry-note">{connectionError || '正在确认登录状态…'}</div>
+        {signedOut ? <a href={signInPath} target="_top" className="entry-submit">使用 ChatGPT 登录</a> :
+          connectionError && <button type="button" ref={submit} className="entry-submit" onClick={() => void account.refresh()}>重新连接</button>}
+      </> : profile ? <>
         <div className="entry-profile">
-          <span className="entry-avatar" aria-hidden="true">{profile.name.slice(0, 1)}</span>
-          <div><b>{profile.name}</b><small>本机档案</small></div>
-          <button type="button" className="entry-switch" onClick={() => { saveProfile(null); setProfile(null); setName(''); requestAnimationFrame(() => field.current?.focus()); }}>切换</button>
+          <span className="entry-avatar" aria-hidden="true">{Array.from(profile.name)[0]}</span>
+          <div><b>{profile.name}</b><small>{remote?.email ?? '本机称呼'}</small></div>
+          {hosted ? <a className="entry-switch" href={signOutPath} target="_top">切换账号</a> :
+            <button type="button" className="entry-switch" onClick={() => { account.clearLocal(); setName(''); }}>切换称呼</button>}
         </div>
-        <button ref={submit} type="submit" className="entry-submit">进入 <span aria-hidden="true">▸</span></button>
+        <button ref={submit} type="submit" disabled={busy} className="entry-submit">进入</button>
       </> : <>
-        <button type="button" className="entry-quick" onClick={quickGuestEnter}>
+        <button type="button" className="entry-quick" disabled={busy} onClick={() => void enter(true)}>
           <span className="entry-quick-mark" aria-hidden="true">V</span>
-          <span>使用本机默认档案继续</span>
+          <span>{hosted ? '使用当前账号继续' : '使用本机默认档案继续'}</span>
         </button>
         <div className="entry-divider" aria-hidden="true"><span>或</span></div>
         <label className="entry-field">怎么称呼你
-          <input ref={field} value={name} onChange={e => setName(e.target.value)} maxLength={20} placeholder="你的名字" autoComplete="nickname" aria-label="你的名字" />
+          <input ref={field} value={name} onChange={e => { setName(e.target.value); setError(''); }} maxLength={20}
+            placeholder="你的名字" autoComplete="nickname" aria-label="你的名字" aria-invalid={!!error} aria-describedby={error ? 'entry-error' : undefined} />
         </label>
-        <button ref={submit} type="submit" className="entry-submit">进入 <span aria-hidden="true">▸</span></button>
+        {error && <p id="entry-error" className="entry-error" role="alert">{error}</p>}
+        <button ref={submit} type="submit" disabled={busy} className="entry-submit">{busy ? '正在保存…' : '进入'}</button>
       </>}
-      <p className="entry-note">资料只保存在这台设备上 · 暂未启用账户验证</p>
+      {!waiting && <p className="entry-note">{hosted
+        ? connectionError || (profile ? '按账号独立保存 · 多设备同步' : <>
+          已登录 {remote?.email} · <a target="_top" href={signOutPath}>切换账号</a><br />资料按账号分开保存
+        </>)
+        : connectionError || '仅保存在此浏览器 · 更换称呼共用本机资料'}</p>}
     </form>
+    {stage === 'warp' && <span className="hud-sr" role="status">正在进入总览</span>}
   </section>;
 }

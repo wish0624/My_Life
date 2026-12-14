@@ -1,4 +1,4 @@
-/* 入口：1:1 复刻 World Labs Atlas 两段式体验（224px 双轨纳米光弧环 VESPER 核心 + WebGL 3D 高斯粒子流转 MP4 + 430px 无模糊高光半透明卡）。 */
+/* 入口：参考 World Labs Atlas 两段式体验（224px 双轨纳米光弧环 VESPER 核心 + WebGL 3D 高斯粒子流转 MP4 + 430px 无模糊高光半透明卡）。 */
 .entry { position: relative; z-index: 1; grid-area: 1 / 1; display: grid; place-items: center; min-height: 0; overflow: hidden; padding: 24px; background: #000; }
 .entry > *:not(.entry-media) { grid-area: 1 / 1; position: relative; z-index: 2; }
 
@@ -12,7 +12,7 @@
 .entry[data-stage="card"] .entry-scrim { background: rgb(0 0 0 / .16); }
 
 /* ---- 第一段：居中 224x224 Atlas 双轨圆形入口 ---- */
-.entry-gate { display: flex; flex-direction: column; align-items: center; gap: 44px; transition: opacity .55s ease, transform .65s cubic-bezier(.22, 1, .36, 1); }
+.entry-gate { display: grid; place-items: center; transition: opacity .55s ease, transform .65s cubic-bezier(.22, 1, .36, 1); }
 .entry[data-stage="card"] .entry-gate { opacity: 0; transform: scale(1.18); pointer-events: none; }
 .entry[data-stage="warp"] .entry-gate { opacity: 0; transform: scale(1.45); pointer-events: none; }
 
@@ -54,14 +54,14 @@
 }
 .entry[data-stage="gate"] .entry-core:focus-visible { --charge: 1; }
 
-.entry-hint { margin: 0; color: rgb(255 255 255 / .62); font-size: 12px; letter-spacing: .28em; text-indent: .28em;
+.entry-hint { position: absolute; top: calc(100% + 46px); width: max-content; margin: 0; color: rgb(255 255 255 / .85); font-size: 13px; letter-spacing: .28em; text-indent: .28em;
   animation: entry-hint 2.8s ease-in-out infinite alternate; }
-@keyframes entry-hint { from { opacity: .45; } to { opacity: .95; } }
+@keyframes entry-hint { from { opacity: .72; } to { opacity: .95; } }
 
 /* ---- 第二段：1:1 Atlas 430px 无模糊高光半透明卡片 ---- */
 .entry-card { position: relative; width: min(430px, 100%); display: grid; gap: 0; padding: 40px 32px 28px; overflow: hidden;
   border: 1px solid rgb(255 255 255 / .22); border-radius: 20px;
-  background: linear-gradient(160deg, rgb(0 0 0 / .34), rgb(0 0 0 / .62));
+  background: linear-gradient(160deg, rgb(7 10 14 / .63), rgb(3 6 10 / .76));
   box-shadow: 0 32px 100px rgb(0 0 0 / .62), inset 0 1px rgb(255 255 255 / .12), 0 0 60px rgb(255 255 255 / .04);
   opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .7s ease, transform .7s cubic-bezier(.22, 1, .36, 1); }
 .entry-card::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 1px; pointer-events: none;
@@ -78,7 +78,7 @@
 .entry-quick:hover { background: rgb(255 255 255 / .12); border-color: rgb(255 255 255 / .30); }
 .entry-quick-mark { display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; border: 1px solid rgb(123 232 240 / .75); color: #a8f6ff; font-size: 12px; font-weight: 600; }
 
-.entry-divider { display: flex; align-items: center; gap: 14px; margin: 20px 0; color: rgb(255 255 255 / .46); font-size: 12.5px; }
+.entry-divider { display: flex; align-items: center; gap: 14px; margin: 20px 0; color: rgb(255 255 255 / .8); font-size: 12.5px; }
 .entry-divider::before, .entry-divider::after { content: ''; flex: 1; height: 1px; background: rgb(255 255 255 / .12); }
 
 .entry-field { display: grid; gap: 8px; color: #f5f5f5; font-size: 13px; font-weight: 500; }
@@ -90,7 +90,7 @@
 .entry-profile { display: flex; align-items: center; gap: 12px; padding: 10px 12px; border: 1px solid rgb(255 255 255 / .18); border-radius: 10px; background: rgb(255 255 255 / .06); }
 .entry-profile > div { display: grid; flex: 1; min-width: 0; }
 .entry-profile b { color: #f5f5f5; font-size: 14px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.entry-profile small { color: rgb(255 255 255 / .58); font-size: 12px; }
+.entry-profile small { color: rgb(255 255 255 / .8); font-size: 13px; overflow-wrap: anywhere; }
 .entry-avatar { display: grid; place-items: center; width: 38px; height: 38px; border-radius: 50%; border: 1px solid rgb(123 232 240 / .72); background: radial-gradient(circle, #0c3440, #061218); color: #c9fbff; font-weight: 600; }
 .entry-switch { min-height: 36px; padding: 0 12px; border: 1px solid rgb(255 255 255 / .18); border-radius: 8px; background: rgb(255 255 255 / .06); color: #f5f5f5; font-size: 13px; cursor: pointer; transition: background-color .2s, border-color .2s; }
 .entry-switch:hover { background: rgb(255 255 255 / .14); border-color: rgb(255 255 255 / .36); }
@@ -102,7 +102,8 @@
 .entry-submit:focus-visible { outline: 2px solid #7be8f0; outline-offset: 3px; }
 .entry-submit span { font-size: .78em; }
 
-.entry-note { margin: 18px 0 0; text-align: center; color: rgb(255 255 255 / .46); font-size: 11.5px; }
+.entry-note a { text-decoration: underline; text-underline-offset: 3px; color: #fff; }
+.entry-note { margin: 18px 0 0; text-align: center; color: rgb(255 255 255 / .8); font-size: 13px; line-height: 1.6; overflow-wrap: anywhere; }
 
 /* 左上角极简品牌（对齐 Atlas top: 32px; left: 40px） */
 .entry-brand { position: absolute; z-index: 3; top: clamp(16px, 4dvh, 32px); left: clamp(20px, 3vw, 40px); display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: #fff;
@@ -114,14 +115,14 @@
 .entry-tools .hud-btn:hover { background: rgb(255 255 255 / .12); }
 
 @media (max-width: 560px) {
-  .entry-core { width: min(210px, 56vw); height: min(210px, 56vw); }
+  .entry-core { width: min(224px, 60vw); height: min(224px, 60vw); }
   .entry-core::before { inset: -22px; }
   .entry-card { padding: 30px 22px 24px; }
   .entry-card h2 { font-size: 24px; margin-bottom: 22px; }
 }
 @media (max-height: 540px) {
   .entry { padding: 12px; }
-  .entry-gate { gap: 24px; }
+  .entry-hint { top: calc(100% + 28px); }
   .entry-core { width: min(170px, 46dvh); height: min(170px, 46dvh); }
   .entry-core::before { inset: -16px; }
   .entry-card { padding: 18px 20px 14px; }
@@ -133,3 +134,34 @@
 }
 .core-preview[data-reduced-motion="true"] .entry *, .core-preview[data-reduced-motion="true"] .entry *::before { animation: none !important; }
 @media (prefers-reduced-motion: reduce) { .entry *, .entry *::before { animation: none !important; } }
+
+.entry-card { max-height: calc(100dvh - 100px); overflow-y: auto; overscroll-behavior: contain; }
+.entry-card h2 { overflow-wrap: anywhere; }
+.entry-card[aria-hidden="true"] { visibility: hidden; transition: opacity .38s, transform .54s, visibility 0s .54s; }
+.entry-switch { display: inline-flex; align-items: center; min-height: 40px; }
+.entry a, .account-panel a { text-decoration: none; }
+.entry-error { margin: 10px 0 0; color: #ffcbbe; font-size: 14px; }
+.entry-tools { opacity: .82; }
+.entry[data-stage="warp"] .entry-scrim { background-color: #030710; }
+.core-preview[data-reduced-motion="false"] .entry[data-stage="warp"] {
+  pointer-events: none;
+  animation: enter-overview .74s cubic-bezier(.43, .02, .37, 1) both;
+}
+@keyframes enter-overview { 0%, 22% { opacity: 1; } 100% { opacity: 0; } }
+.entry[data-stage="card"] .entry-gate * { animation-play-state: paused; }
+.account-panel { display: grid; gap: 14px; padding-block: 16px; border-block: 1px solid rgb(255 255 255 / .12); }
+.account-panel h3 { font-size: 17px; margin: 0; }
+.account-panel p { line-height: 1.7; overflow-wrap: anywhere; }
+.account-panel form { display: flex; gap: 12px; align-items: end; }
+.account-panel form label { min-width: 0; flex: 1; }
+.account-panel form button { min-height: 48px; }
+.sync-warning { margin: 0; z-index: 3; padding: 8px 16px; text-align: center; font-size: 14px; color: #fce0c2; background: #462b1b; }
+@media (max-width: 560px) {
+  .ml-hud .entry-field input { font-size: 16px; }
+  .entry { padding-inline: 18px; }
+}
+@media (max-height: 500px) {
+  .entry-card { max-height: calc(100dvh - 34px); }
+  .core-preview:has(.entry[data-stage="card"]) :is(.entry-brand, .entry-tools) { visibility: hidden; }
+}
+.core-preview[data-reduced-motion="true"] .entry * { transition: none !important; }

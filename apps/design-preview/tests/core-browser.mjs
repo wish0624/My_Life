@@ -68,9 +68,9 @@ try {
     await page.waitForFunction(() => document.querySelector('.entry-tilt').style.transform.includes('rotateY'));
     await core().click();
     await page.locator('.entry[data-stage="card"]').waitFor();
-    await page.getByRole('heading', { name: '登录 MyLife' }).waitFor();
+    await page.getByRole('heading', { name: '进入 MyLife' }).waitFor();
     await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '你的名字');
-    await page.getByText('资料只保存在这台设备上 · 暂未启用账户验证').waitFor();
+    await page.getByText('仅保存在此浏览器 · 更换称呼共用本机资料').waitFor();
     await page.keyboard.press('Escape'); await page.locator('.entry[data-stage="gate"]').waitFor();
     await page.waitForFunction(() => document.activeElement?.classList.contains('entry-core'));
     await page.keyboard.press('Enter'); await page.locator('.entry[data-stage="card"]').waitFor();
@@ -87,7 +87,7 @@ try {
   await check('Returning profile is greeted; switching clears it; back/forward keep screens', async () => {
     await page.getByRole('link', { name: 'MyLife，返回入口' }).click(); await core().waitFor();
     await core().click(); await page.getByRole('heading', { name: '欢迎回来，小V' }).waitFor();
-    await page.getByRole('button', { name: '切换' }).click(); await page.getByRole('heading', { name: '登录 MyLife' }).waitFor();
+    await page.getByRole('button', { name: '切换' }).click(); await page.getByRole('heading', { name: '进入 MyLife' }).waitFor();
     assert.equal(await page.evaluate(() => localStorage.getItem('mylife.profile')), null);
     await page.getByLabel('你的名字').fill('小V'); await page.getByRole('button', { name: /进入/ }).click(); await heading('模块总览');
     await page.goBack(); await core().waitFor(); await page.goForward(); await heading('模块总览');

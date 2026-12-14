@@ -1,13 +1,14 @@
+import { mediaUrl } from '../runtime';
 import { Icon } from '../components';
 import { furnitureBoxCount, furnitureEntryCount, furnitureOf, kindMeta } from './inventory';
 import type { Furniture, FurnitureKind, Room } from './inventory';
 
-const STUDIO_RENDER: Record<FurnitureKind, string> = {
-  bookcase: '/assets/storage-studio/furn-bookcase.webp',
-  sideboard: '/assets/storage-studio/furn-sideboard.webp',
-  pegboard: '/assets/storage-studio/furn-pegboard.webp',
-  cart: '/assets/storage-studio/furn-cart.webp',
-  trunk: '/assets/storage-studio/furn-trunk.webp',
+export const STUDIO_RENDER: Record<FurnitureKind, string> = {
+  bookcase: mediaUrl('/assets/storage-studio/furn-bookcase.webp'),
+  sideboard: mediaUrl('/assets/storage-studio/furn-sideboard.webp'),
+  pegboard: mediaUrl('/assets/storage-studio/furn-pegboard.webp'),
+  cart: mediaUrl('/assets/storage-studio/furn-cart.webp'),
+  trunk: mediaUrl('/assets/storage-studio/furn-trunk.webp'),
 };
 
 export function FurnitureGallery({
@@ -30,8 +31,8 @@ export function FurnitureGallery({
           <h2>{room.name}的 {list.length} 件收纳家具</h2>
         </div>
         <div className="storage-gallery-head-right">
-          <p className="storage-gallery-sub">点击任意家具，拉开抽屉与嵌套子收纳盒</p>
-          <button type="button" className="storage-pill-btn hud-glass" onClick={onAddFurniture}>
+          <p className="storage-gallery-sub">选择家具，查看隔层与收纳盒</p>
+          <button type="button" className="storage-pill-btn hud-glass" aria-label="添置新家具" onClick={onAddFurniture}>
             <Icon name="plus" size={14} /><span>添置新家具</span>
           </button>
         </div>
@@ -51,14 +52,14 @@ export function FurnitureGallery({
             <div className="gallery-card-stage">
               <img
                 src={STUDIO_RENDER[f.kind] ?? STUDIO_RENDER.sideboard}
-                alt={f.name}
+                alt=""
                 className="gallery-photo"
                 decoding="sync"
               />
             </div>
             <div className="gallery-card-meta">
               <h3>{f.name}</h3>
-              <small>{items} 件 · {kindMeta(f.kind).short} · {f.drawers.length} 层{boxes > 0 ? ` · ${boxes} 个子盒` : ''}</small>
+              <small>{items} 项 · {kindMeta(f.kind).short} · {f.drawers.length} 层{boxes > 0 ? ` · ${boxes} 个子盒` : ''}</small>
             </div>
           </button>;
         })}
