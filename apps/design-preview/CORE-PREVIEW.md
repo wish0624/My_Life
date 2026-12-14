@@ -12,34 +12,66 @@
 
 每轮第 3.8、9.8、15.8 和 21.8 秒是转场中心。可在[独立对比页](../../tools/vesper-film/README.md)按章节回看、慢放或切换原版。
 
-[横屏光轨](docs/storage-review/flow.png) · [竖屏光轨](docs/storage-review/flow-mobile.png) · [核心](docs/storage-review/gate.png) · [账号入口](docs/storage-review/entry.png) · [手机入口](docs/storage-review/entry-mobile.png) · [账号设置](docs/storage-review/account.png) · [总览](docs/storage-review/modules.png)
+[横屏光轨](docs/storage-review/flow.png) · [竖屏光轨](docs/storage-review/flow-mobile.png) · [核心](docs/storage-review/gate.png) · [账号入口](docs/storage-review/entry.png) · [手机入口](docs/storage-review/entry-mobile.png) · [账号设置](docs/storage-review/account.png) · [总览](docs/plan-review/overview1440.webp) · [手机总览](docs/plan-review/overview390.webp)
 
-## 试用收纳箱
+## 我的家与房间管理
 
-1. 进入「我的收纳箱」，默认只展示暖木空间、日光窗和呼吸光点。点家具或光点，镜头对准家具正面，侧边展开两列物品卡片。窄屏从下方展开。切换「家具画廊」可直接打开同一件家具。WebGL 不可用时自动转到画廊。
+总览的「我的家」直接进入[湖畔居](#湖畔居三维住宅样板)。选择「户型设计」[画自己的房子](#户型设计)。要继续管理已有物品，选择「房间管理」，手机上可点顶部滑杆图标。
+
+1. 房间管理中的 3D 房间默认展示暖木空间、日光窗和呼吸光点。点家具或光点，镜头对准家具正面，侧边展开两列物品卡片。窄屏从下方展开。切换「家具画廊」可直接打开同一件家具。WebGL 不可用时自动转到画廊。
 2. 在离线预览搜索「透明数码整理盒 编织」会定位到书房的书柜。按 `/` 或 Ctrl / ⌘ + K 聚焦搜索，方向键选择，Enter 定位。调整数量，点击路径返回上级。新建子盒后，可以将它连同所有内容移到另一个房间。最多嵌套 12 层，禁止循环放置。
 3. 点「新建房间」，选择 3D 或实景照片，可从空房间开始。进入「布置」，在地面或照片上放置家具，拖动家具或光点，也可输入精确坐标。3D 家具支持旋转与换色，洞洞板吸附墙面。重叠时按提示另选位置。撤回用 Ctrl / ⌘ + Z，重做用 Ctrl / ⌘ + Shift + Z。工具栏也提供相同操作。保留最近 20 步连续布置，其他数据写入、外部更新或离开模块会重置历史。
 4. 打开家具后点编辑，修改造型、配色、名称及 1–6 个隔层。移除的隔层中，物品和子盒会移到保留的最后一层。切换房间模式保留内容，坐标分别保存。
 5. 「放入物品」支持照片、说明、标签、数量、到期日与提醒日。清单支持房间、家具、标签、状态筛选与批量搬移、加标签、清提醒和删除。日期按设备本地日历计算，到期前 7 天和提醒日会在应用内提示。
 6. 删除后可立即撤销，也可在「房间设置 → 回收站」恢复或确认永久删除。原上级已移除时，可选其他位置。至少保留一个房间。
-7. 「房间设置 → 备份与恢复」导出含照片的完整收纳 JSON。恢复会替换全部收纳数据，并保留替换前的一个恢复点。文件未加密，不含衣橱。旧独立版通过「导入独立版记录」追加房间。没有导出按钮的旧版可使用[离线迁移版](../../tools/storage-migration/legacy-offline.html)或[源码补丁](../../tools/storage-migration/standalone-export.patch)，保留原浏览器和文件路径。
+7. 「房间设置 → 备份与恢复」导出含已保存户型与照片的完整收纳 JSON。恢复会替换全部收纳数据，并保留替换前的一个恢复点。文件未加密，不含衣橱。旧独立版通过「导入独立版记录」追加房间。没有导出按钮的旧版可使用[离线迁移版](../../tools/storage-migration/legacy-offline.html)或[源码补丁](../../tools/storage-migration/standalone-export.patch)，保留原浏览器和文件路径。
 
 [3D 空间](docs/storage-review/desktop.png) · [画廊](docs/storage-review/gallery.png) · [抽屉](docs/storage-review/drawer.png) · [多层子盒](docs/storage-review/nested.png) · [实景打点](docs/storage-review/photo.png) · [批量整理](docs/storage-review/batch.png) · [恢复预览](docs/storage-review/restore.png) · [手机布置](docs/storage-review/arrange-mobile.png) · [手机定位](docs/storage-review/mobile-flow.png)
 
 ## 湖畔居三维住宅样板
 
-在本机或演示版的收纳箱里选择「样板间」，也可以使用 `#home` 直达。正式私人账号站点保持原有收纳箱。场景基于固定尺寸样板，客厅、卧室和书房的墙体、门洞、家具均有三维几何。与同一来源下的收纳箱共用当前浏览器的记录。首次查看不会自动添加房间。
+点总览的「我的家」，或打开 `#storage`。兼容原有 `#home`。场景基于固定尺寸样板，客厅、卧室和书房的墙体、门洞、家具均有三维几何。与「房间管理」读写同一份库存，首次查看不会自动添加房间。以下找物示例来自本机或演示数据。
 
 ![客厅、卧室与书房的全景剖视](docs/house-review/plan.webp)
 
 1. **看空间**　拖动转动全景，滚轮或双指缩放。点房间的白点、房间名称或底部导航进入。室内拖动环顾，点击空地可绕过障碍行走，也可用 W A S D、方向键或触屏摇杆。右下方的取景按钮复位，右上方的太阳或月亮切换照明。
 2. **开抽屉**　按 `/` 或 Ctrl / ⌘ + K 搜索「护照」，切换抽屉再点红色护照模型。试着调整数量，在「编辑物品」中把它移至客厅边柜左抽屉，查看清单与模型是否同步。Esc 可逐级返回。清单和搜索在三维场景失效时仍然可用。
 3. **找子盒**　搜「编织线」会拉出书柜内的数码整理盒，点击「上一级」收回。新建子盒和自建物品可以按路径定位。模型只覆盖预设样例与有对应几何的层位，同一物品的多件库存以卡片数量为准。
-4. **试衣柜**　进入卧室，点底部「收纳」再选择衣柜。可先查看柜门开合。点击「启用衣柜收纳」后才会在本机增加卧室和一个三层柜，复用普通收纳箱的分层柜数据。之后可在挂衣区放入物品。已有同名卧室或回收站内仍有样板衣柜时会提示，避免覆盖旧记录。
+4. **试衣柜**　进入卧室，点底部「收纳」再选择衣柜。可先查看柜门开合。点击「启用衣柜收纳」后才会增加卧室和一个三层柜。新账号可在客厅选择「启用客厅收纳」，建立空边柜和空储物箱。之后可在挂衣区放入物品。已有同名卧室或回收站内仍有样板衣柜时会提示，避免覆盖旧记录。
 
 [客厅](docs/house-review/living.webp) · [卧室](docs/house-review/bedroom.webp) · [穿门看向书房](docs/house-review/door.webp) · [书房](docs/house-review/study.webp) · [傍晚](docs/house-review/evening.webp) · [衣柜](docs/house-review/closet.webp) · [储物箱](docs/house-review/trunk.webp) · [护照定位](docs/house-review/passport.webp) · [数码整理盒](docs/house-review/cable.webp)
 
 [手机全景](docs/house-review/mobile-plan.webp) · [手机书房](docs/house-review/mobile-study.webp) · [手机护照](docs/house-review/mobile-passport.webp) · [手机子盒](docs/house-review/mobile-cable.webp) · [横屏](docs/house-review/landscape.webp) · [模型和光照生成方法](../../tools/house/README.md)
+
+## 户型设计
+
+进入「我的家 → 户型设计」，或打开 `#storage/plan`。第一次会看到湖畔居的可编辑示例，三间房合计 56.76 m²。查看示例不会写入资料。自建户型保存后，下次从「户型设计」继续。
+
+![三室示例的墙中线、尺寸与洞口](docs/plan-review/sample.webp)
+
+### 先试一次改造
+
+1. 点客厅右边标有 **6.60** 的墙长。右侧会显示这面墙同时连接书房和卧室。
+2. 把「距图纸左边」从 4.88 改成 5.10 米，点「移动墙体」。客厅面积变为 33.66 m²，右边两间房一起缩小，三间合计仍是 56.76 m²。在电脑上也可拖动水平或竖直墙的长度标签。
+3. 编辑第一处门洞，把起点距离设为 1.80 米、宽度设为 1.05 米。点「应用洞口」和「完成」。洞口位置从图上 A 点朝 B 点量到近边。窗洞可另设窗台高度。洞口不能跨越墙体交接处，两端和相邻洞口之间至少留 5 厘米。
+4. 选中客厅，切到「三维预览」。拖动旋转，滚轮或双指缩放。点楼板可以换房间。「剖切」把墙体截到 1.14 米，便于观察门洞和房间关系。
+5. 点「漫游」，视高为 1.60 米。按住 W 或向前推左下摇杆，从客厅进入书房。拖动画面可环顾，A 和 D 横移，方向键可转身或前后移动。小地图跟随位置和朝向，左上角可直接切换房间。按 Esc 或点「退出漫游」回到原视角。行走按 0.40 米宽、1.85 米高的虚拟人体校验，只能穿过有足够空间的室内门洞。
+6. 点「导出三维模型 · GLB」下载可在 Blender 中打开的米制结构。即使在剖切状态下也导出完整墙体。模型包括房间名称、楼板、墙和洞口，分享前请核对房间名称。底图、照片、窗景、库存和视角辅助线均不会进入 GLB。想继续编辑时另点「保存户型」。
+
+[共墙与洞口](docs/plan-review/partition.webp) · [三维全高](docs/plan-review/shell.webp) · [剖切](docs/plan-review/cut.webp) · [客厅漫游](docs/plan-review/walk.webp) · [进入书房](docs/plan-review/walk-study.webp)
+
+### 建自己的家
+
+- **手头有尺寸**　点「空白图纸」，输入名称、宽度、进深和相对图纸左上角的偏移量，再点「添加房间」。已有房间可以用「编辑尺寸」平移或缩放，异形房间按外接矩形同比例修改各方向坐标。联动相邻房间时选「墙体与洞口」。
+- **手头有户型图或草图**　点「导入底图」选取 PNG、JPEG 或 WebP，文件不超过 30 MB，应用会将长边压缩至最多 2400 像素。尽量用平整的正视图。在一条已知边上点两个端点，输入实测米数并「确认比例」。沿墙中线依次点选转角，点回起点或按「闭合房间」。可以画凹形房间。再次校准会调整全图比例，完成后请用另一段已知长度核对。此阶段由用户手工描墙，尚未自动识别。
+- **修正**　空白图纸的网格为 1 米，绘制时吸附相邻角点和 5 厘米刻度。按 Alt 暂停吸附。放大后拖空白处平移，点百分比复位。选中房间后拖圆点调整墙角，或在「墙体与洞口 → 墙角坐标与增删」中输入坐标、插入中点或删除角点。角点编辑只影响当前房间。室内门应开在两间房共有的边上。
+- **尺寸口径**　外侧标尺显示房间轮廓的总跨度，宽度、进深和面积按墙中线计算。统一墙厚可设 6–50 厘米，层高可设 2–6 米。墙厚向中线两侧均分，GLB 中还包含 16 厘米厚楼板。显示面积与室内净面积有差异。模型用于空间规划，施工和产权测量需另行复核。
+- **保存与隐私**　每份资料保存一张单层图纸，最多 32 个房间，每间 3–64 个角点，整图最多 128 个洞口。重新导入或新建会替换当前草稿。编辑器保留最近 30 步，Ctrl / ⌘ + Z 撤销，Shift + Ctrl / ⌘ + Z 重做，Ctrl / ⌘ + S 保存。填写尺寸、洞口后先应用。离开未保存草稿会提示，多处编辑同一份户型遇到冲突时可保留草稿或载入最新版本。
+- **备份与兼容**　底图随保存的户型进入本机记录或当前站点账号。无需保留原图时可在首次保存前点「移除底图」。「房间管理 → 房间设置 → 备份与恢复」的完整备份含户型与保留的底图，文件未加密。恢复不含户型的旧备份会清除当前图纸，确认前有提示，并保留一个恢复点。
+
+湖畔居作为固定样板继续开放。保存户型不会更改样板、已有房间、物品或回收站。自建结构暂不绑定库存。后续按[住宅路线](../../MyLife_Project_Starter/docs/roadmap/development-roadmap.md#我的家住宅建模路线)接入识别与物品关联。
+
+[导入校准](docs/plan-review/scale.webp) · [沿底图描墙](docs/plan-review/traced.webp) · [精确尺寸](docs/plan-review/resize.webp) · [手机平面](docs/plan-review/mobile-sample.webp) · [手机窗洞](docs/plan-review/mobile-window.webp) · [手机三维](docs/plan-review/mobile-shell.webp) · [手机漫游](docs/plan-review/mobile-walk.webp) · [横屏](docs/plan-review/mobile-walk-landscape.webp) · [旧备份替换提示](docs/plan-review/legacy-warning.webp)
 
 ## 其他入口
 
@@ -49,8 +81,10 @@
 | `#space` | 跨模块搜索、快捷操作、最近记录。 |
 | `#wardrobe`、`#wardrobe/avatar`、`#wardrobe/outfit` | 衣物、形象、穿搭。支持压缩照片、筛选收藏、编辑删除、参考照与搭配保存。兼容 `#avatar` 和 `#outfit`。 |
 | `#wardrobe/new`、`#wardrobe/item/<id>` | 添加衣物或查看指定衣物。 |
-| `#home` | 本机、单文件和演示站的三维住宅样板。 |
-| `#storage`、`#storage/new` | 打开收纳箱或快速记录。 |
+| `#storage`、`#home` | 我的家，直接进入湖畔居。 |
+| `#storage/plan` | 户型设计、三维预览、漫游与导出。 |
+| `#storage/manage` | 原有房间、家具与库存管理。 |
+| `#storage/new` | 快速记录物品。 |
 | `#storage/locate/<room>/<slot>/<item>` | 定位至房间、隔层或任意深度子盒中的物品。 |
 
 新建和定位链接使用一次后回到模块基础路由，刷新不会重复执行。站点深链接仍受登录和访问权限约束。

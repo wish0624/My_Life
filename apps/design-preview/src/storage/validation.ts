@@ -1,3 +1,4 @@
+import { planIssue } from '../house/floorPlan';
 import { hasVisibleText } from '../names';
 import { z } from 'zod';
 import { maxBoxDepth, maxQuantity, upgradeHome } from './inventory';
@@ -46,7 +47,19 @@ const trash = z.discriminatedUnion('kind', [
   z.object({ ...trashInfo, kind: z.literal('box'), roomId: id, drawerId: id, value: box }).strict(),
   z.object({ ...trashInfo, kind: z.literal('item'), roomId: id, drawerId: id, value: item }).strict(),
 ]);
+const unit = z.number().min(0).max(10000);
+const opening = z.object({
+  id, roomId:id, edge:z.number().int().min(0).max(63), kind:z.enum(['door','window']),
+  offset:unit, width:unit.min(.2), height:unit.min(.2), sill:unit,
+}).strict();
+const floorPlan = z.object({
+  width: unit.min(1), height: unit.min(1), photo: photo.optional(),
+  scale: z.number().min(0).max(300), ceiling: z.number().min(2).max(6),
+  openings:z.array(opening).max(128).optional(), thickness:z.number().min(.06).max(.5).optional(),
+  rooms: z.array(z.object({ id, name: label, points: z.array(z.tuple([unit, unit])).min(3).max(64) }).strict()).max(32),
+}).strict().refine(plan => (plan.openings?.length ?? 0) <= 128 && plan.rooms.length <= 32 && plan.rooms.every(r => r.points.length <= 64) && !planIssue(plan));
 const schema = z.object({
+  floorPlan: floorPlan.optional(),
   version: z.literal(2), revision: time, rooms: z.array(room).min(1).max(100), trash: z.array(trash).max(10000),
 }).strict();
 

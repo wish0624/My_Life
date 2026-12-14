@@ -4,7 +4,7 @@
 
 入口的 **VESPER 纳米光弧环核心**（Mark 85 极简光学）由界面内 SVG 绘制（`src/entry/VesperEntry.tsx`），配合 Atlas 风格的 `224×224` 双轨圆形入口。点击核心后淡入参考 Atlas 比例的 430px 无模糊高光半透明登录卡（含顶部半透明快捷入口、「或」分割线、深色输入框与亮白提交按钮），背景播放本地预烘焙的四幕短片。神庙云海、峡谷瀑布、古典穹顶和极光镜湖使用内置 ImageGen 生成的两份纹理图集，在 Blender 里以深度网格和四组相机组织空间，再由离线渲染器沿三维曲线生成粒子、光迹和景深。制作脚本见 [vesper-film](../../tools/vesper-film/README.md)。
 
-「我的收纳箱」3D 现代暖木建筑空间（`src/storage/studioScene.ts`）使用程序化 `PMREMGenerator` 暖光影棚环境反射、Canvas PBR 橡木/胡桃木纹与角落环境光遮蔽、左侧日光窗与抽屉内部暖光 `PointLight`；**Apple 极简家具画廊**与**右侧 2 列方图抽屉检查器**配备 5 张统一 `#f6f4ef` 暖白影棚 3D 孤立家具产品图与 8 张 320×320 实物影棚方图（均由内置 ImageGen 生成并本地压缩为 WebP，存放于 `public/assets/storage-studio/`）。
+「我的家 → 房间管理」的 3D 现代暖木建筑空间（`src/storage/studioScene.ts`）使用程序化 `PMREMGenerator` 暖光影棚环境反射、Canvas PBR 橡木/胡桃木纹与角落环境光遮蔽、左侧日光窗与抽屉内部暖光 `PointLight`；**Apple 极简家具画廊**与**右侧 2 列方图抽屉检查器**配备 5 张统一 `#f6f4ef` 暖白影棚 3D 孤立家具产品图与 8 张 320×320 实物影棚方图（均由内置 ImageGen 生成并本地压缩为 WebP，存放于 `public/assets/storage-studio/`）。
 
 模块总览的衣橱卡片从一张横向图集中取出三个模块视图，于 2026-11-18 使用内置 ImageGen 生成，转换为本地 WebP。
 
@@ -22,6 +22,10 @@ Create ONE ultra-wide 3:1 landscape product-render sprite sheet for a high-end s
 </details>
 
 ## 湖畔居三维住宅
+
+「户型设计」由墙中线生成墙段、洞口与楼板。漫游使用按当前几何计算的近似环境遮蔽和日光，以及[湖畔居的窗景](public/assets/house/view.webp)。导出的 GLB 只保留结构、房间名称与基础材质，不含窗景、用户底图或物品照片。
+
+总览 [住宅卡片](public/assets/home-storage/room-card.webp) 使用本项目 Three.js 全景的透明背景渲染，隐藏界面与定位标签后导出为 WebP。户型设计的轮廓、尺寸与三维白模由运行时图纸数据生成。
 
 [建模与烘焙脚本](../../tools/house/README.md)在 Blender 中按米生成住宅、家具和物件。浏览器使用 [压缩模型](public/assets/house/home.glb.gz)、[光照图](public/assets/house/light.webp)及[木纹、编织与石材细节](public/assets/house/detail.webp)。室内的几何与光照可从任意可达视角查看。[窗外湖景](public/assets/house/view.webp)是由内置 ImageGen 生成的远景纹理，仅在窗外使用。
 

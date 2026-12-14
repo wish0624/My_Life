@@ -15,10 +15,10 @@
 
 在线上，`wardrobe` 文档包含 `garments`、`avatars`、`outfits` 和 `meta`。`image` 与 `thumb` 使用受保护的同源图片路径。新账号不写入示例。
 
-## 2. 我的收纳箱
+## 2. 我的家与收纳
 
 ```text
-Home       { version: 2, revision, rooms: Room[], trash: TrashEntry[] }
+Home       { version: 2, revision, rooms: Room[], trash: TrashEntry[], floorPlan?: FloorPlan }
 Room       { id, name, kind: '3d' | 'photo', photo?, furniture: Furniture[], world }
 Furniture  { id, name, kind, finish, x, z, turn, hx?, hy?, drawers: Drawer[] }
 Drawer     { id, name?, items: Item[], boxes?: SubBox[] }
@@ -39,6 +39,23 @@ TrashEntry { id, deletedAt, path, index, kind, value, roomId?, drawerId? }
 - `upgradeHome` 读取 v1 单柜或多家具记录，保留旧布局，确定性处理重复的旧编号。后续成功写入 v2 时只保存 `furniture`。v2 空房间不会重新生成默认柜。
 - 独立版 JSON 最多 64 MiB，校验后追加房间。按来源标识或文件内容摘要防重复，内部内容重新分配编号。
 - 完整备份 `mylife-home` v2 包含导出时间、文档及其 SHA-256 校验和，最多 128 MiB。图片内嵌，导入前检查结构、编号、图片解码和校验和。恢复前按预览版本检查并保留一份原文档快照。文件未加密。
+
+### 住宅 P1 户型
+
+Home v2 新增可选的 `floorPlan`。旧记录缺省此字段，查看样板不会写入。每个存储空间保存一份图纸，`width/height` 为底图或画布单位，`scale` 为每单位的米数，未定标为 0，`ceiling` 为米制层高。可选 `photo` 复用原有图片上传、归属检查与备份嵌入。图纸坐标从左上角向右、向下增加，乘以比例映射至三维 X、Z，Y 向上。
+
+`floorPlan.rooms` 至多 32 个单轮廓，每个有独立稳定编号、名称和 3 至 64 个角点。相邻房间可共边、不可重叠。平面与三维使用同一组点，面积以轮廓为准。其编号与库存 `rooms` 分属独立命名空间。保存时比对原始图纸，允许合并并发的库存编辑，阻止过期图纸覆盖新版本。完整恢复替换图纸，并保留旧快照。无图纸的旧版备份在替换前显示提示。
+
+```text
+FloorPlan { width, height, scale, ceiling, thickness?, photo?, rooms: Outline[], openings?: Opening[] }
+Outline   { id, name, points: [x, y][] }
+Opening   { id, roomId, edge, kind: 'door' | 'window', offset, width, height, sill }
+```
+
+- `thickness` 为米制墙厚，缺省 0.12 米，允许 0.06–0.50 米。层高 2–6 米。面积按墙中线围成的多边形计算。旧图纸可以没有洞口或墙厚。
+- `roomId` 属于户型房间，`edge` 是按轮廓顺序从 0 开始的边序号。洞口的偏移、宽、高、窗台均以米存储，门洞的 `sill` 为 0。偏移由边起点向终点量至洞口近边。一张图最多 128 个洞口。
+- `walls.ts` 按端点将共墙切分为唯一墙段，双向投影同一洞口。禁止洞口跨过墙段接点。分割墙边时更新索引与偏移，删房时把仍有效的共用洞口转给相邻房间。渲染、行走碰撞、面积和 GLB 都从图纸推导，未重复持久化。
+- 移除底图只去除 `photo`。原始点、自建门窗和校准比例保持不变。GLB 不含底图和库存，但包含房间名。完整收纳 JSON 含保留的底图和库存，按原有规则做图片归属与校验和检查。
 
 ## 4. 私人站点
 

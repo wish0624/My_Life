@@ -18,7 +18,7 @@ const server = await preview({ preview: { host: '127.0.0.1', port: 0, strictPort
 try {
   const { port } = server.httpServer.address();
   process.env.PREVIEW_URL = 'http://127.0.0.1:' + port;
-  for (const suite of ['test:model', 'test:server', 'test:account', 'test:film', 'test:home', 'test:viewport', 'test:workflows', 'test:cloud', 'test:storage', 'test:core', 'test']) {
+  for (const suite of ['test:model', 'test:server', 'test:account', 'test:film', 'test:plan', 'test:home', 'test:viewport', 'test:workflows', 'test:cloud', 'test:storage', 'test:core', 'test']) {
     await build(suite);
   }
   await build('test:html', artifact, '--cloud');

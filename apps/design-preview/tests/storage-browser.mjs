@@ -52,7 +52,7 @@ try {
   await fs.mkdir(output, { recursive: true });
   watch(page);
 
-  await check('ML 首页进入「我的收纳箱」：默认 85%+ 留白 3D 暖木空间 + 多家具光点 + 家具画廊切换', async () => {
+  await check('ML 首页进入「我的家」与房间管理： 85%+ 留白 3D 暖木空间 + 多家具光点 + 家具画廊切换', async () => {
     const requests = [];
     page.on('request', r => requests.push(r.url()));
     await page.goto(entry);
@@ -62,9 +62,13 @@ try {
     await page.getByRole('heading', { name: '模块总览' }).waitFor();
     assert.equal(await page.locator('.module-card').count(), 2);
     await page.screenshot({ path: path.join(output, 'modules.png') });
-    await page.getByRole('link', { name: '我的收纳箱' }).click();
-    await rendered(page);
+    await page.getByRole('link', { name: '我的家' }).click();
+    await page.locator('.lakehouse').waitFor();
     assert.equal(new URL(page.url()).hash, '#storage');
+    assert.equal(await page.locator('.storage-topbar').count(), 0);
+    await page.getByRole('link', { name: '房间管理' }).click();
+    await rendered(page);
+    assert.equal(new URL(page.url()).hash, '#storage/manage');
     assert.equal(await page.locator('iframe').count(), 0);
     assert.ok(requests.every(u => !/^https?:/.test(u) || new URL(u).origin === new URL(base).origin));
     assert.equal(await page.getByLabel('当前房间').inputValue(), 'study');
@@ -153,7 +157,11 @@ try {
     assert.ok((await page.getByRole('dialog').innerText()).includes('移到第 2 层'));
     await button(page, '保存设置').click();
     await page.getByRole('link', { name: '返回模块总览' }).click();
-    await page.getByRole('link', { name: '我的收纳箱' }).click();
+    await page.getByRole('link', { name: '我的家' }).click();
+    await page.locator('.lakehouse').waitFor();
+    assert.equal(new URL(page.url()).hash, '#storage');
+    assert.equal(await page.locator('.storage-topbar').count(), 0);
+    await page.getByRole('link', { name: '房间管理' }).click();
     await rendered(page);
     await located(page, '工作间 橙色', '相机备用电池');
     assert.ok((await page.locator('.storage-path-caption').innerText()).includes('中层抽屉'));
@@ -225,7 +233,7 @@ try {
   await check('其他 ML 标签页同步一次保存，离开与重进只有一个场景', async () => {
     const second = await context.newPage();
     watch(second);
-    await second.goto(entry + '#storage');
+    await second.goto(entry + '#storage/manage');
     await rendered(second);
     await located(second, '黄色', '卷尺');
     await second.locator('.storage-item.is-hit .storage-item-main').click();
@@ -245,7 +253,9 @@ try {
     const m = await mobile.newPage();
     watch(m);
     await m.goto(entry + '#space');
-    await m.getByRole('link', { name: '我的收纳箱' }).tap();
+    await m.getByRole('navigation', {name:'模块导航'}).getByRole('link', { name: '我的家', exact:true }).tap();
+    await m.locator('.lakehouse').waitFor();
+    await m.getByRole('link', { name: '房间管理' }).tap();
     await rendered(m);
     const first = await m.screenshot();
     await located(m, '蓝色挂绳', '备用钥匙');
@@ -254,7 +264,7 @@ try {
     const second = await m.screenshot();
     const frame = await browser.newPage({ viewport: { width: 904, height: 954 }, deviceScaleFactor: 1 });
     const panel = (label, shot) => '<div><h2>' + label + '</h2><img alt="" src="data:image/png;base64,' + shot.toString('base64') + '"></div>';
-    await frame.setContent('<style>*{box-sizing:border-box}body{margin:0;padding:24px 22px;display:flex;justify-content:space-around;background:#eeeae1;color:#2c241d;font:16px "Microsoft YaHei",sans-serif}h2{margin:0 0 10px;font-size:20px}img{width:410px;display:block;border:10px solid #282a29;border-radius:34px;box-shadow:0 5px 12px #3b322b30}</style>' + panel('进入我的收纳箱', first) + panel('搜索定位并拉开抽屉', second));
+    await frame.setContent('<style>*{box-sizing:border-box}body{margin:0;padding:24px 22px;display:flex;justify-content:space-around;background:#eeeae1;color:#2c241d;font:16px "Microsoft YaHei",sans-serif}h2{margin:0 0 10px;font-size:20px}img{width:410px;display:block;border:10px solid #282a29;border-radius:34px;box-shadow:0 5px 12px #3b322b30}</style>' + panel('房间管理', first) + panel('搜索定位并拉开抽屉', second));
     await frame.locator('img').evaluateAll(imgs => Promise.all(imgs.map(i => i.decode())));
     await frame.screenshot({ path: path.join(output, 'mobile-flow.png') });
     await frame.close();

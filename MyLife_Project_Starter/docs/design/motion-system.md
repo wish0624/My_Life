@@ -62,7 +62,9 @@
 
 减少动态效果（系统或站内）或标签页隐藏时停止渲染循环，只保留静态一帧。
 
-### 4.2 3D 场景（我的收纳箱）
+### 4.2 3D 场景（我的家）
+
+湖畔居和自建户型支持旋转与漫游。自建户型仅在用户操纵摇杆、键盘或视角时移动。切换漫游房间会直接定位，失焦或页面不可见时停止移动，结束操作后恢复静态画质。
 
 | 项目 | 规则 |
 | --- | --- |
@@ -91,7 +93,7 @@
 
 ## 6. 引擎与性能预算
 
-- 主路由（`/design-preview/core`）动效用 **CSS** + canvas，不加载 `motion`；`motion` 只用于懒加载的归档 A/B 探索稿 `App`。**three.js** 只负责收纳箱场景。GSAP 仅在复杂时间轴确有需要时按页懒加载。同一元素同一属性只能由一个引擎控制。
+- 主路由（`/design-preview/core`）动效用 **CSS** + canvas，不加载 `motion`；`motion` 只用于懒加载的归档 A/B 探索稿 `App`。**three.js** 负责住宅、户型与收纳场景。GSAP 仅在复杂时间轴确有需要时按页懒加载。同一元素同一属性只能由一个引擎控制。
 - DOM 动画只用 transform / opacity；不逐帧插值大范围 blur、box-shadow、backdrop-filter；不动画 top / left / width / height。
 - will-change 只在动画期间设置。
 
@@ -100,8 +102,8 @@
 | 项目 | 预算 |
 | --- | --- |
 | 初始 JS（不含懒加载 chunk） | ≤ 250 KiB gzip；不含 `motion`、three.js 与模块代码 |
-| 模块 chunk | 我的衣橱、我的收纳箱各自 `React.lazy` 独立分包，进入模块时加载 |
-| `three` chunk | `manualChunks` 独立分包，≤ 250 KiB gzip；只随收纳箱加载，版本不变可长期缓存 |
+| 模块 chunk | 我的衣橱、我的家各自 `React.lazy` 独立分包，进入模块时加载 |
+| `three` chunk | `manualChunks` 独立分包，≤ 250 KiB gzip；只随三维场景加载，版本不变可长期缓存 |
 | 世界背景帧率 | 入口 live 全帧率；总览 calm ≈ 20fps；模块工作区 still 单帧 |
 | 初始 CSS | ≤ 50 KiB gzip |
 | 首屏字体 | ≤ 200 KiB 实际传输 |

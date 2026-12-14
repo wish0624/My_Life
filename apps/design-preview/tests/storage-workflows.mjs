@@ -3,7 +3,7 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { chromium } from 'playwright-core';
 import { executablePath } from './browser-path.mjs';
 
-const url = (process.env.PREVIEW_URL || 'http://127.0.0.1:4173') + '/#storage';
+const url = (process.env.PREVIEW_URL || 'http://127.0.0.1:4173') + '/#storage/manage';
 const folder = '.qa/workflows';
 const browser = await chromium.launch({ headless: true, executablePath, args: ['--enable-unsafe-swiftshader'] });
 const context = await browser.newContext({ viewport: { width: 1366, height: 820 }, reducedMotion: 'reduce' });

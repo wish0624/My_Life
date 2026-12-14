@@ -4,7 +4,7 @@
 
 ## 如何运行
 
-Web 端直接使用仓库中的压缩模型和纹理。日常开发无需安装 Blender。进入 [design-preview](../../apps/design-preview/README.md)，启动开发服务后使用 `#home`。灯光、相机与交互源码在 [src/house](../../apps/design-preview/src/house)。
+Web 端直接使用仓库中的压缩模型和纹理。日常开发无需安装 Blender。进入 [design-preview](../../apps/design-preview/README.md)，启动开发服务后使用 `#storage` 或兼容链接 `#home`。自建户型由[建筑编辑器](../../apps/design-preview/CORE-PREVIEW.md#户型设计)实时生成。这里的 Blender 脚本只重建固定样板。灯光、相机与交互源码在 [src/house](../../apps/design-preview/src/house)。
 
 ## 如何重新生成
 

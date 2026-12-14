@@ -9,7 +9,7 @@ import { exportHome, readBackup, rollbackPoint } from './storageDatabase';
 
 const stamp = (value: number) => new Date(value).toLocaleString('zh-CN', { hour12: false });
 function summary(home: Home) {
-  return home.rooms.length + ' 个房间 · ' + home.rooms.reduce((n, r) => n + roomEntryCount(r), 0) + ' 项物品 · ' + home.trash.length + ' 条回收记录';
+  return home.rooms.length + ' 个房间 · ' + home.rooms.reduce((n, r) => n + roomEntryCount(r), 0) + ' 项物品 · ' + home.trash.length + ' 条回收记录' + (home.floorPlan ? ' · 含户型图' : '');
 }
 
 export function BackupDialog({ home, close, replace }: {
@@ -28,7 +28,7 @@ export function BackupDialog({ home, close, replace }: {
   return <Modal title="备份与恢复" theme="light" onClose={() => !busy && close()}>
     <div className="hud-form storage-form">
       <p><b>{hosted ? '当前账号' : '当前浏览器'}</b><br />{summary(home)}</p>
-      <p>备份包含所有房间、物品、回收站和照片，不含衣橱或登录凭据。文件上限 128 MB，未加密，请妥善保管。</p>
+      <p>备份包含已保存的户型、所有房间、物品、回收站和照片，不含衣橱或登录凭据。文件上限 128 MB，未加密，请妥善保管。</p>
       <button type="button" className="hud-btn hud-btn--primary" disabled={busy} onClick={() => void run(() => exportHome(home))}>导出收纳备份</button>
       <label className="photo-picker"><span>选择完整备份</span><span className="choose-photo">选择文件</span>
         <input type="file" aria-label="选择完整备份" disabled={busy} accept=".json,application/json" onChange={e => {
@@ -42,7 +42,7 @@ export function BackupDialog({ home, close, replace }: {
       {incoming && <div className="backup-preview">
         <b>{incoming.name}</b>
         <p>{summary(incoming.home)}</p>
-        <p>将替换{hosted ? '当前账号所有设备的收纳记录，并上传备份中的照片' : '此浏览器的收纳记录'}。系统会保留替换前的一个恢复点。</p>
+        <p>将替换{hosted ? '当前账号所有设备的收纳记录，并上传备份中的照片' : '此浏览器的收纳记录'}。{home.floorPlan && !incoming.home.floorPlan ? "备份不含户型，恢复后将清除当前户型。" : ""}系统会保留替换前的一个恢复点。</p>
         <div className="hud-actions">
           <button type="button" className="hud-btn hud-btn--ghost" disabled={busy} onClick={() => setIncoming(undefined)}>取消恢复</button>
           <button type="button" className="hud-btn hud-btn--danger" disabled={busy} onClick={() => void run(() => replace(incoming.home, incoming.expected))}>确认恢复备份</button>

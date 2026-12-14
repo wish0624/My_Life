@@ -38,6 +38,7 @@ async function device(name, width = 1366) {
   }
   async function storage() {
     await page.locator('.card-storage').click();
+    await page.getByRole('link', {name:'房间管理'}).click();
     await button('家具画廊').click();
     await page.locator('.gallery-card').first().waitFor();
   }
@@ -77,6 +78,54 @@ try {
   assert.ok((await phone.page.locator('.ov-greet').textContent()).includes('云朵'));
   assert.ok((await b.page.locator('.ov-greet').textContent()).includes('朋友'));
   console.log('PASS 两个身份独立创建账号资料，并在另一设备读取更新后的称呼');
+  const openPlan = async ({page}) => {
+    await page.locator('.card-storage').click();
+    await page.getByRole('link', {name:'户型设计'}).click();
+    await page.locator('.fp-board').waitFor();
+  };
+  await openPlan(a);
+  const pixels = await a.page.evaluate(() => {
+    const c=document.createElement('canvas');
+    c.width=800; c.height=600;
+    const ctx=c.getContext('2d');
+    ctx.fillStyle='#fff'; ctx.fillRect(0,0,800,600);
+    ctx.lineWidth=12; ctx.strokeRect(100,100,600,400);
+    return c.toDataURL().split(',')[1];
+  });
+  await a.page.locator('.fp input[type=file]').setInputFiles({
+    name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(pixels,'base64'),
+  });
+  await a.page.locator('.fp-board image').waitFor();
+  await a.page.getByText('保存时底图会同步到当前账号。',{exact:false}).waitFor();
+  for(const x of [100,700]){
+    const point=await a.page.locator('.fp-board').evaluate((svg,x)=>{
+      const p=new DOMPoint(x,100).matrixTransform(svg.getScreenCTM());
+      return [p.x,p.y];
+    },x);
+    await a.page.mouse.click(...point);
+  }
+  await a.page.getByLabel('实际长度（米）').fill('6');
+  await a.button('确认比例').click();
+  await a.button('取消').click();
+  await a.button('矩形房间').click();
+  await a.page.getByLabel('房间名称').fill('云端工作室');
+  await a.button('添加房间').click();
+  await a.button('保存户型').click();
+  await a.page.getByText('已保存',{exact:true}).waitFor();
+  const source=await a.page.locator('.fp-board image').getAttribute('href');
+  assert.match(source,/^\/api\/images\//);
+  await openPlan(phone);
+  assert.equal(await phone.page.getByLabel('房间名称').inputValue(),'云端工作室');
+  assert.equal(await phone.page.locator('.fp-board image').getAttribute('href'),source);
+  await openPlan(b);
+  assert.equal(await b.page.locator('.fp-board image').count(),0);
+  assert.equal(await b.page.getByLabel('房间名称').inputValue(),'客厅');
+  assert.equal((await worker.dispatchFetch(origin+source,{headers:identity('bravo')})).status,404);
+  for (const tab of [a,b,phone]) {
+    await tab.page.goto(origin+'/#space');
+    await tab.page.locator('.card-storage').waitFor();
+  }
+  console.log('PASS 私有户型底图随账号同步至手机，其他身份无法读取');
   await a.storage();
   await b.storage();
   await phone.storage();
@@ -128,6 +177,8 @@ try {
   const downloading = a.page.waitForEvent('download');
   await a.button('导出收纳备份').click();
   const buffer = await readFile(await (await downloading).path());
+  assert.equal(JSON.parse(buffer.toString()).data.floorPlan.rooms[0].name,'云端工作室');
+  assert.match(JSON.parse(buffer.toString()).data.floorPlan.photo,/^data:image\//);
   assert.match(buffer.toString(), /data:image\/(jpeg|webp)/);
   assert.doesNotMatch(buffer.toString(), /\/api\/images\/|@example\.org/);
   await a.button('关闭弹窗').click();

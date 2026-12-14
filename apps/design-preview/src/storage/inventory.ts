@@ -68,7 +68,7 @@ export type TrashValue =
   | { kind: 'box'; roomId: string; drawerId: string; value: SubBox }
   | { kind: 'item'; roomId: string; drawerId: string; value: Item };
 export type TrashEntry = TrashValue & { id: string; deletedAt: number; path: string; index: number };
-export type Home = { version: 2; revision: number; rooms: Room[]; trash: TrashEntry[] };
+export type Home = { floorPlan?: import('../house/floorPlan').FloorPlan; version: 2; revision: number; rooms: Room[]; trash: TrashEntry[] };
 export const maxBoxDepth = 12;
 export const maxQuantity = 99999;
 export type Position = { roomId: string; drawerId: string };

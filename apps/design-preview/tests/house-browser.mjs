@@ -190,15 +190,15 @@ try {
   await button('撤销').click();
   await hit().waitFor();
   await ring.waitFor();
-  await p.getByRole('link', { name: '返回我的收纳箱' }).click();
+  await p.getByRole('link', { name: '房间管理' }).click();
   await p.locator('.storage-search input').fill('护照');
   await p.locator('.storage-results button').first().click();
   assert.match(await p.locator('.storage-path-caption').innerText(), /客厅.*左抽屉/);
   assert.equal(await hit().locator('.storage-qty span').textContent(), '2');
   await button('收起抽屉').click();
-  await p.getByRole('link', { name: '参观样板间' }).click();
+  await p.getByRole('link', { name: '返回住宅' }).click();
   await settled('plan');
-  console.log('PASS 搬移、删除和撤销同步到真实柜格，原收纳箱与样板间共用记录');
+  console.log('PASS 搬移、删除和撤销同步到真实柜格，房间管理与样板间共用记录');
 
   await button('卧室').click();
   await settled('bedroom');

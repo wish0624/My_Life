@@ -13,7 +13,7 @@ import './overview.css';
 export type ModuleId = 'wardrobe' | 'storage';
 export const modules: { id: ModuleId; name: string; areas: string; icon: IconName }[] = [
   { id: 'wardrobe', name: '我的衣橱', areas: '衣物 · 形象 · 穿搭', icon: 'hanger' },
-  { id: 'storage', name: '我的收纳箱', areas: '3D 空间 · 画廊 · 盒中套盒', icon: 'box' },
+  { id: 'storage', name: '我的家', areas: '样板间 · 户型设计 · 全屋收纳', icon: 'home' },
 ];
 const locateHash = (roomId: string, drawerId: string, itemId: string) => `#storage/locate/${roomId}/${drawerId}/${itemId}`;
 
@@ -99,7 +99,7 @@ export function Overview({ name, titleRef }: { name?: string; titleRef: RefObjec
           <kbd className="hud-kbd">/</kbd></label>
         {results && <div ref={list} className="ov-results hud-glass" role="region" aria-label="搜索结果">
           {!total && <p className="ov-empty">没有找到「{query.trim()}」</p>}
-          {([['我的衣橱', results.garments, 'hanger'], ['我的收纳箱', results.items, 'box']] as const).map(([label, rows, icon]) => !!rows.length && <div key={label} className="ov-group">
+          {([['我的衣橱', results.garments, 'hanger'], ['我的家', results.items, 'home']] as const).map(([label, rows, icon]) => !!rows.length && <div key={label} className="ov-group">
             <h2 className="hud-eyebrow">{label}</h2>
             {rows.map(r => <a key={r.key} href={r.href} className="hud-row">
               {r.thumb ? <img src={mediaUrl(r.thumb)} alt="" /> : <span className="ov-icon"><Icon name={icon} size={16} /></span>}

@@ -25,6 +25,7 @@ apps/design-preview/src/
   overview/             # 模块总览：全局搜索、快捷操作、最近活动、模块卡片
   wardrobe/             # 我的衣橱：WardrobeModule（衣物/形象/穿搭）、useWardrobe、wardrobeDb
   storage/              # StorageWorkspace、RoomView、studioScene、FurnitureGallery、inventory、storageDatabase
+  house/                # 湖畔居、户型编辑器、结构几何、漫游与导出
   system/
     hud.css             # 共享 Token 与组件类（.ml-hud、.hud-panel、.dialog 等）
     worlds.css          # [data-world="deep-space" | "cozy"] 世界 Token 覆盖（含 --hud-radius）
@@ -49,22 +50,25 @@ hash 路由，由 `CorePreview.tsx` 解析：
 | `#arrival`（默认） | VESPER 入口 |
 | `#space` | 模块总览 |
 | `#wardrobe`、`#wardrobe/avatar`、`#wardrobe/outfit` | 我的衣橱：衣物 / 形象 / 穿搭 |
-| `#storage` | 我的收纳箱 |
+| `#storage`、`#home` | 我的家，直接显示湖畔居 |
+| `#storage/manage` | 房间管理，保留暖木或实景房间、家具画廊与数据工具 |
+| `#storage/plan` | 户型设计，包含平面图、三维预览、漫游与 GLB 导出 |
 | `#wardrobe/new`、`#wardrobe/item/<id>` | 意图：加衣物、打开衣物详情 |
 | `#storage/new`、`#storage/locate/<room>/<drawer>/<item>` | 意图：记一件、定位物品（`<item>` 可省略） |
 
 - 意图路由读取后用 `history.replaceState` 规范化回基础 hash（如 `#wardrobe`），刷新或返回不会重复触发。
 - 旧链接 `#avatar`、`#outfit` 改写为 `#wardrobe/avatar`、`#wardrobe/outfit`。
-- 切屏后焦点移到新屏幕 h1（入口为核心按钮）。
-- ≤ 720px 显示底部导航 `nav[aria-label="模块导航"]`（总览 / 衣橱 / 收纳箱），顶栏「模块总览」链接隐藏。
+- 入口焦点移至核心按钮。漫游时焦点进入场景，按 Esc 或点「退出漫游」回到三维预览。
+- `StorageWorkspace` 复用同一个 `useHome` 存储层，按路由加载住宅或编辑器。户型编辑器有未保存更改时通过 `mylife:before-route` 和 `beforeunload` 保护草稿。读写前按当前账号和版本核对。
+- ≤ 720px 显示底部导航 `nav[aria-label="模块导航"]`（总览 / 衣橱 / 我的家），顶栏「模块总览」链接隐藏。住宅与户型编辑器全屏时使用自己的返回入口。
 
 ## 4. 加载与性能
 
-- **模块懒加载**：`main.tsx` 懒加载 `CorePreview`；衣橱（`WardrobeModule`）与收纳箱（`StorageWorkspace`）各自 `React.lazy` 成独立 chunk，进入模块时加载；指针悬停或聚焦模块链接时预取对应 chunk。
-- **three.js**：`manualChunks` 拆出 `three` chunk，只随收纳箱下载，版本不变时可长期缓存。
+- **模块懒加载**：`main.tsx` 懒加载 `CorePreview`；衣橱（`WardrobeModule`）与我的家（`StorageWorkspace`）各自 `React.lazy` 成独立 chunk，进入模块时加载；指针悬停或聚焦模块链接时预取对应 chunk。
+- **Three.js** 按需进入住宅与房间管理。平面图使用 SVG，进入三维时加载 `Shell`，开始导出才加载 `GLTFExporter`。光照体积按图纸尺寸与复杂度限制采样数量。键盘或摇杆停止时不持续渲染。
 - **归档页**：A/B 探索稿 `App` 懒加载，主路由不下载 `motion`。
 - **世界背景帧率**：`WorldBackdrop` 的 `activity` —— 入口 `live`（全帧率）、总览 `calm`（约 20fps）、模块工作区 `still`（只绘一帧，星云 CSS 漂移同时停止）；减少动态效果或标签页隐藏时停止渲染循环。
-- **3D 回退**　Three.js 初始化失败或 WebGL 上下文丢失后切入家具画廊。减少动态时跳过镜头插值和抽屉动画。静止时停止连续渲染，卸载时释放场景资源。
+- **3D 回退**　房间管理在 WebGL 失效时切换到画廊。湖畔居保留搜索、清单和房间管理入口。三维预览失败时仍可使用平面图。减少动态时跳过镜头插值和抽屉动画。静止时停止连续渲染，卸载时释放场景资源。
 - **图片**：上传时在本机压缩（衣物主图 ≤ 1400px、缩略图 480px；形象缩略图 360px；优先 WebP），列表只用缩略图并 `loading="lazy"`；Blob URL 在卸载时释放。
 - 预算与检查方法见 [Motion System](../design/motion-system.md) 与[设计验收](../design/design-acceptance.md)。
 

@@ -27,15 +27,15 @@ const StorageWorkspace = lazy(loadStorage);
 type Screen = 'arrival' | 'space' | ModuleId;
 /** 一次性意图（新建、定位）：读入状态后把地址栏换回模块基础路由，n 保证重复点击也会触发。 */
 type Intent = { n: number; create?: boolean; item?: string; target?: StorageTarget };
-type Route = { tour?: boolean; screen: Screen; view: WardrobeView; intent?: Intent };
+type Route = { page?: 'manage' | 'plan'; screen: Screen; view: WardrobeView; intent?: Intent };
 
 const worldOf: Record<Screen, World> = { arrival: 'deep-space', space: 'deep-space', wardrobe: 'deep-space', storage: 'cozy' };
 const tabs: { screen: Screen; href: string; name: string; icon: IconName }[] = [
   { screen: 'space', href: '#space', name: '总览', icon: 'grid' },
   { screen: 'wardrobe', href: '#wardrobe', name: '衣橱', icon: 'hanger' },
-  { screen: 'storage', href: '#storage', name: '收纳箱', icon: 'box' },
+  { screen: 'storage', href: '#storage', name: '我的家', icon: 'home' },
 ];
-const baseHash = ({ screen, view, tour }: Route) => tour ? 'home' : screen === 'wardrobe' && view !== 'closet' ? 'wardrobe/' + view : screen;
+const baseHash = ({ screen, view, page }: Route) => page ? 'storage/' + page : screen === 'wardrobe' && view !== 'closet' ? 'wardrobe/' + view : screen;
 let intents = 0;
 
 function readRoute(): Route {
@@ -48,8 +48,8 @@ function readRoute(): Route {
     if (sub === 'item' && rest[0]) return { screen: 'wardrobe', view: 'closet', intent: { n: ++intents, item: rest[0] } };
     return { screen: 'wardrobe', view: 'closet' };
   }
-  if (id === 'home' && !hosted) return { screen: 'storage', view: 'closet', tour: true };
-  if (id === 'storage') {
+  if (id === 'storage' || id === 'home') {
+    if (sub === 'manage' || sub === 'plan') return { screen: 'storage', view: 'closet', page: sub };
     if (sub === 'new') return { screen: 'storage', view: 'closet', intent: { n: ++intents, create: true } };
     if (sub === 'locate' && rest[0] && rest[1]) return { screen: 'storage', view: 'closet', intent: { n: ++intents, target: { roomId: rest[0], drawerId: rest[1], itemId: rest[2] } } };
     return { screen: 'storage', view: 'closet' };
@@ -64,6 +64,7 @@ export default function CorePreview() {
   const { profile } = account;
   const { view, intent } = route;
   const screen = hosted && !profile ? 'arrival' : route.screen;
+  const residence = screen === 'storage' && route.page !== 'manage';
   const [warping, setWarping] = useState(false);
   const [settings, setSettings] = useState(false);
   useLayoutEffect(() => {
@@ -89,7 +90,11 @@ export default function CorePreview() {
     document.title = 'MyLife · VESPER';
     const preference = matchMedia('(prefers-reduced-motion: reduce)');
     const syncMotion = () => setSystemReduce(preference.matches);
-    function readLocation() {
+    function readLocation(event: HashChangeEvent) {
+      if (!window.dispatchEvent(new Event('mylife:before-route', { cancelable: true }))) {
+        history.replaceState(history.state, '', event.oldURL);
+        return;
+      }
       const next = readRoute();
       const canonical = '#' + baseHash(next);
       if (next.screen !== 'arrival' && location.hash !== canonical) history.replaceState(history.state, '', canonical);
@@ -130,16 +135,17 @@ export default function CorePreview() {
   const loading = (text: string) => <p className="module-loading" role="status">{text}</p>;
 
   return <div ref={root} className="core-preview ml-hud" data-screen={screen} data-module={module?.id} data-world={worldOf[screen]} data-reduced-motion={reduced}>
-    {!route.tour && <WorldBackdrop world={worldOf[screen]} warp={warping} reduced={reduced} density={screen === 'arrival' ? 1 : .6}
+    {!residence && <WorldBackdrop world={worldOf[screen]} warp={warping} reduced={reduced} density={screen === 'arrival' ? 1 : .6}
       activity={screen === 'arrival' && warping ? 'live' : screen === 'space' ? 'calm' : 'still'} />}
 
     {screen === 'arrival' ? <>
       <span className="entry-brand"><CoreMark /><span>MyLife</span></span>
       <div className="entry-tools"><button type="button" className="hud-btn hud-btn--ghost hud-btn--icon" aria-label="浏览设置" title="浏览设置" aria-haspopup="dialog" onClick={() => setSettings(true)}><Icon name="menu" size={18} /></button></div>
-    </> : !route.tour && <header className="hud-header">
+    </> : !residence && <header className="hud-header">
       <a href="#arrival" className="hud-brand" aria-label="MyLife，返回入口"><CoreMark /><span>MyLife</span></a>
-      {module && <h1 ref={title} className="hud-module-title" id="work-title" tabIndex={-1}><Icon name={module.icon} size={18} />{module.name}</h1>}
+      {module && <h1 ref={title} className="hud-module-title" id="work-title" tabIndex={-1}><Icon name={module.icon} size={18} />{route.page === 'manage' ? '房间管理' : module.name}</h1>}
       <div className="hud-header-tools">
+        {route.page === 'manage' && <a className="hud-btn hud-btn--ghost hud-btn--sm" href="#storage" aria-label="返回住宅"><Icon name="home" size={16} />返回住宅</a>}
         {module && <a className="hud-btn hud-btn--ghost hud-btn--sm hud-exit" href="#space" aria-label="返回模块总览" title="返回模块总览"><Icon name="grid" size={16} /><span>模块总览</span></a>}
         {profile && !module && <span className="hud-profile" title={hosted ? '我的账号' : '本机档案'}><span aria-hidden="true">{Array.from(profile.name)[0]}</span><span className="hud-sr">{hosted ? '账号' : '本机档案'}</span>{profile.name}</span>}
         <button type="button" className="hud-btn hud-btn--ghost hud-btn--icon hud-settings" aria-label="浏览设置" title="浏览设置" aria-haspopup="dialog" onClick={() => setSettings(true)}><Icon name="menu" size={18} /></button>
@@ -155,14 +161,14 @@ export default function CorePreview() {
           <WardrobeModule view={view} focusItem={intent?.item} create={intent?.create} nonce={intent?.n} />
         </Suspense>
       </section>}
-      {screen === 'storage' && <section className="hud-page storage-page" key="storage" aria-labelledby={route.tour ? 'home-title' : 'work-title'}>
-        <Suspense fallback={loading('正在打开我的收纳箱…')}>
-          <StorageWorkspace key={route.tour ? 'home' : 'storage'} tour={route.tour} reducedMotion={reduced} target={intent?.target} create={intent?.create} nonce={intent?.n} />
+      {screen === 'storage' && <section className="hud-page storage-page" key="storage" aria-labelledby={residence ? 'home-title' : 'work-title'}>
+        <Suspense fallback={loading('正在打开我的家…')}>
+          <StorageWorkspace key={route.page ?? 'home'} tour={residence} plan={route.page === 'plan'} reducedMotion={reduced} target={intent?.target} create={intent?.create} nonce={intent?.n} />
         </Suspense>
       </section>}
     </main>
 
-    {screen !== 'arrival' && !route.tour && <nav className="hud-tabbar" aria-label="模块导航">{tabs.map(t =>
+    {screen !== 'arrival' && !residence && <nav className="hud-tabbar" aria-label="模块导航">{tabs.map(t =>
       <a key={t.screen} href={t.href} aria-current={screen === t.screen ? 'page' : undefined}><Icon name={t.icon} size={20} /><span>{t.name}</span></a>)}</nav>}
 
     {settings && <Modal title="浏览设置" theme="dark" onClose={() => setSettings(false)}><div className="core-review">

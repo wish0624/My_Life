@@ -22,14 +22,16 @@ async function check(name, callback) {
 }
 const core = (p = page) => p.getByRole('button', { name: '唤醒 VESPER 能源核心' });
 const dialog = (p = page) => p.getByRole('dialog');
-async function heading(name, p = page) { await p.getByRole('heading', { level: 1, name, exact: true }).waitFor(); }
+async function heading(name, p = page) {
+  if (name === '我的家') return p.locator('.lakehouse').waitFor();
+  await p.getByRole('heading', { level: 1, name, exact: true }).waitFor(); }
 async function settle(p = page) {
   await p.locator('.hud-page, .entry').first().evaluate(el => Promise.all(el.getAnimations({ subtree: true }).filter(a => a.effect?.getTiming().iterations !== Infinity).map(a => a.finished)));
 }
 async function visit(hash, p = page) {
   await p.goto(url + '#' + hash);
   if (hash === 'arrival') await core(p).waitFor();
-  else await heading(hash === 'space' ? '模块总览' : hash.startsWith('wardrobe') ? '我的衣橱' : '我的收纳箱', p);
+  else await heading(hash === 'space' ? '模块总览' : hash.startsWith('wardrobe') ? '我的衣橱' : '我的家', p);
   await settle(p);
 }
 /** 文档本身不滚动、不横向溢出；顶栏与底部导航里的控件都在视口内。页面内容可以在 .hud-page 内部滚动。 */
@@ -95,13 +97,13 @@ try {
 
   await check('Overview lists two same-level modules, quick actions and recent activity', async () => {
     await visit('space');
-    assert.deepEqual(await page.locator('.module-card h2').allInnerTexts(), ['我的衣橱', '我的收纳箱']);
+    assert.deepEqual(await page.locator('.module-card h2').allInnerTexts(), ['我的衣橱', '我的家']);
     await page.locator('.card-wardrobe .module-count').filter({ hasText: '1 件衣物' }).waitFor();
     for (const name of ['加衣物', '记一件', '去搭配', '找东西']) await page.locator('.ov-quick').getByRole('link', { name }).waitFor();
     await page.locator('.ov-recent').getByRole('link', { name: /赤陶色夹克/ }).waitFor();
-    for (const [id, name] of [['wardrobe', '我的衣橱'], ['storage', '我的收纳箱']]) {
+    for (const [id, name] of [['wardrobe', '我的衣橱'], ['storage', '我的家']]) {
       await page.locator('.module-deck a[href="#' + id + '"]').click(); await heading(name);
-      await page.reload(); await heading(name); await page.locator('.hud-exit').click(); await heading('模块总览');
+      await page.reload(); await heading(name); await page.getByRole('link', {name:'返回模块总览'}).click(); await heading('模块总览');
     }
   });
 
@@ -121,7 +123,7 @@ try {
     await search.fill('备用钥匙');
     const hit = page.locator('.ov-results a', { hasText: '备用钥匙' });
     assert.match(await hit.getAttribute('href'), /^#storage\/locate\//);
-    await hit.click(); await heading('我的收纳箱');
+    await hit.click(); await heading('我的家');
     await page.locator('.storage-item.is-hit', { hasText: '备用钥匙' }).waitFor({ timeout: 60000 });
     assert.equal(new URL(page.url()).hash, '#storage');
   });
@@ -248,7 +250,7 @@ try {
     await page.setViewportSize({ width: 390, height: 844 });
     await visit('space');
     const tabs = page.getByRole('navigation', { name: '模块导航' });
-    assert.deepEqual(await tabs.getByRole('link').allInnerTexts(), ['总览', '衣橱', '收纳箱']);
+    assert.deepEqual(await tabs.getByRole('link').allInnerTexts(), ['总览', '衣橱', '我的家']);
     for (const box of await tabs.getByRole('link').evaluateAll(els => els.map(el => el.getBoundingClientRect().height))) assert.ok(box >= 44, String(box));
     await tabs.getByRole('link', { name: '衣橱' }).click(); await heading('我的衣橱');
     assert.equal(await tabs.getByRole('link', { name: '衣橱' }).getAttribute('aria-current'), 'page');

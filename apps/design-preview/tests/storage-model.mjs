@@ -159,3 +159,18 @@ test('An existing room name or photo hotspot is never overwritten during recover
   assert.notDeepEqual([f.hx, f.hy], [replacement.hx, replacement.hy]);
   parse(home);
 });
+
+test('P1 measured plans survive normalization without replacing inventory. Shared walls are allowed.', () => {
+  const h = model.initialHome(), original = structuredClone(h);
+  const room = {id:'a',name:'厨房',points:[[0,0],[300,0],[300,400],[0,400]]};
+  h.floorPlan = {width:800,height:600,scale:.01,ceiling:2.8,rooms:[room,
+    {id:'b',name:'玄关',points:[[300,0],[400,0],[400,200],[300,200]]}]};
+  assert.deepEqual(parse(h),h);
+  assert.deepEqual(parse(h).rooms,original.rooms);
+  assert.equal(parse(original).floorPlan,undefined);
+  for (const points of [[[0,0],[401,0],[401,400],[0,400]], [[0,0],[300,400],[300,0],[0,400]],
+    [[0,0],[300,0],[100,0],[0,400]], [[-1,0],[10,0],[0,400]], [[300,0],[400,0],[400,200],[300,200]]]) {
+    room.points=points;
+    assert.throws(()=>parse(h));
+  }
+});

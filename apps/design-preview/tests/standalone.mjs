@@ -65,6 +65,22 @@ try {
 
   await page.emulateMedia({ reducedMotion: 'reduce' });
   await page.locator('.card-storage').click();
+  await page.getByRole('link', {name:'户型设计'}).click();
+  await button('保存户型').click();
+  await page.getByText('已保存', {exact:true}).waitFor();
+  await button('三维预览').click();
+  await page.locator('.fp-shell[data-rendered=true]').waitFor();
+  await button('漫游').click();
+  await page.getByLabel('漫游房间').selectOption('study');
+  await capture('walk');
+  await button('退出漫游').click();
+  const glb = page.waitForEvent('download');
+  await button('导出三维模型 · GLB').click();
+  const bytes = await readFile(await (await glb).path());
+  assert.equal(bytes.toString('utf8',0,4),'glTF');
+  await page.getByRole('link', {name:'返回住宅'}).click();
+  console.log('PASS 离线保存户型、加载三维漫游和导出 GLB');
+  await page.getByRole('link', {name:'房间管理'}).click();
   await page.locator('[data-rendered="studio-3d"]').waitFor();
   await capture('studio');
   await page.locator('.storage-hotspot', { hasText: '窗边胡桃木' }).click();
@@ -101,6 +117,7 @@ try {
   assert.doesNotMatch(file, /\/assets\/|\/api\/images\//);
   assert.match(file, /data:image\/webp;base64,/);
   assert.equal(JSON.parse(file).data.rooms.length, 2);
+  assert.equal(JSON.parse(file).data.floorPlan.rooms.length, 3);
   await page.getByLabel('选择完整备份').setInputFiles({ name: 'my.json', mimeType: 'application/json', buffer: Buffer.from(file) });
   await button('确认恢复备份').waitFor();
   await button('取消恢复').click();
@@ -108,7 +125,7 @@ try {
   console.log('PASS 完全离线导出含图片的 JSON 并校验恢复预览');
 
   if (await page.locator('.storage-inspector').count()) await button('收起抽屉').click();
-  await page.getByRole('link', {name:'参观样板间'}).click();
+  await page.getByRole('link', {name:'返回住宅'}).click();
   await page.locator('.lh-viewport[data-view="plan"][data-settled="true"]').waitFor();
   const search = page.getByRole('searchbox',{name:'全屋搜索'});
   await search.click();
@@ -119,7 +136,7 @@ try {
   await saved();
   assert.deepEqual(requests, []);
   await capture('home');
-  await page.getByRole('link',{name:'返回我的收纳箱'}).click();
+  await page.getByRole('link',{name:'房间管理'}).click();
   await page.locator('[data-rendered="studio-3d"]').waitFor();
   console.log('PASS 离线解压住宅、加载材质、打开书柜子盒并保留数量');
 
@@ -179,6 +196,7 @@ async function roundTrip(file) {
     await account.locator('.entry-core').click();
     await click(account, '使用当前账号继续');
     await account.locator('.card-storage').click();
+    await account.getByRole('link', {name:'房间管理'}).click();
     await click(account, '家具画廊');
     const fromCloud = await restore(account, file, 4, /^\/api\/images\//);
     await click(account, '增加 Type-C 编织快充线 数量');
@@ -187,12 +205,13 @@ async function roundTrip(file) {
     const download = account.waitForEvent('download');
     await click(account, '导出收纳备份');
     const next = await readFile(await (await download).path(), 'utf8');
+    assert.deepEqual(JSON.parse(next).data.floorPlan, JSON.parse(file).data.floorPlan);
     assert.doesNotMatch(next, /\/api\/images\/|\/assets\/|@example\.org/);
 
     await clean.route('**/*', serveOffline);
     const local = await clean.newPage();
     local.on('pageerror', e => errors.push(e.message));
-    await local.goto(url + '#storage');
+    await local.goto(url + '#storage/manage');
     await click(local, '家具画廊');
     const fromFile = await restore(local, next, 5, /^data:image\//);
     assert.deepEqual(fromFile, fromCloud);

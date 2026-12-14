@@ -1,6 +1,8 @@
+import Stick from './Stick';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Icon, Modal } from '../components';
 import { CoreMark } from '../system/CoreMark';
+import { canEnable } from './sampleStorage';
 import { ItemPhoto } from '../storage/ItemPhoto';
 import { furnitureEntryCount, searchDrawers } from '../storage/inventory';
 import type { Home, Position } from '../storage/inventory';
@@ -19,7 +21,7 @@ type Props = {
   locate(at: Position, id?: string): void;
   close(): void;
   list(): void;
-  enableCloset(): Promise<void>;
+  enableCabinet(id: string): Promise<void>;
 };
 
 const views = Object.keys(rooms) as View[];
@@ -211,7 +213,9 @@ function RoomStorage({ home, view, select }: { home: Home; view: View; select(id
                   }}
                 >
                   <b>{item?.name ?? c.label}</b>
-                  <small>{item ? furnitureEntryCount(item) + ' 项' : id === 'closet' ? '未启用' : '已移除'}</small>
+                  <small>
+                    {item ? furnitureEntryCount(item) + ' 项' : canEnable(home, id) ? '未启用' : '已移除'}
+                  </small>
                   <Icon name="chevron" size={15} />
                 </button>
               );
@@ -222,44 +226,8 @@ function RoomStorage({ home, view, select }: { home: Home; view: View; select(id
   );
 }
 
-function Stick({ move }: { move(x: number, y: number): void }) {
-  const thumb = useRef<HTMLSpanElement>(null);
-  const steer = (button: HTMLButtonElement, x: number, y: number) => {
-    const r = button.getBoundingClientRect(),
-      dx = x - r.left - r.width * 0.5,
-      dy = y - r.top - r.height * 0.5;
-    const divisor = Math.max(27, Math.hypot(dx, dy));
-    move(dx / divisor, -dy / divisor);
-    if (thumb.current)
-      thumb.current.style.transform = 'translate(' + (25 * dx) / divisor + 'px,' + (25 * dy) / divisor + 'px)';
-  };
-  const stop = () => {
-    move(0, 0);
-    if (thumb.current) thumb.current.style.transform = '';
-  };
-  return (
-    <button
-      type="button"
-      className="lh-stick lh-glass"
-      aria-label="拖动摇杆行走"
-      onPointerDown={(e) => {
-        e.currentTarget.setPointerCapture(e.pointerId);
-        steer(e.currentTarget, e.clientX, e.clientY);
-      }}
-      onPointerMove={(e) => {
-        if (e.currentTarget.hasPointerCapture(e.pointerId)) steer(e.currentTarget, e.clientX, e.clientY);
-      }}
-      onLostPointerCapture={stop}
-      onPointerUp={stop}
-      onPointerCancel={stop}
-    >
-      <span ref={thumb} />
-    </button>
-  );
-}
-
 export default function Lakehouse(props: Props) {
-  const { home, current, layer, reduced, close, list, enableCloset } = props;
+  const { home, current, layer, reduced, close, list, enableCabinet } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const tour = useRef<Tour | null>(null);
   const pins = useRef(new Map<string, HTMLElement>());
@@ -418,7 +386,7 @@ export default function Lakehouse(props: Props) {
         </div>
       )}
       <header className="lh-head">
-        <a href="#storage" className="lh-brand lh-glass" aria-label="返回我的收纳箱" title="返回我的收纳箱">
+        <a href="#space" className="lh-brand lh-glass" aria-label="返回模块总览" title="返回模块总览">
           <CoreMark />
           <b>MyLife</b>
           <i />
@@ -426,6 +394,14 @@ export default function Lakehouse(props: Props) {
         </a>
         <div className="lh-tools">
           <Search {...props} select={select} />
+          <a className="lh-glass lh-design" href="#storage/plan" aria-label="户型设计" title="户型设计">
+            <Icon name="layers" size={18} />
+            <span>户型设计</span>
+          </a>
+          <a className="lh-glass lh-manage" href="#storage/manage" aria-label="房间管理" title="房间管理">
+            <Icon name="sliders" size={18} />
+            <span>房间管理</span>
+          </a>
           <button type="button" className="lh-glass" aria-label="全屋清单" title="全屋清单" onClick={list}>
             <Icon name="grid" size={18} />
           </button>
@@ -464,8 +440,8 @@ export default function Lakehouse(props: Props) {
               >
                 重新加载
               </button>
-              <a className="hud-btn hud-btn--ghost" href="#storage">
-                打开收纳箱
+              <a className="hud-btn hud-btn--ghost" href="#storage/manage">
+                打开房间管理
               </a>
             </section>
           )
@@ -507,28 +483,30 @@ export default function Lakehouse(props: Props) {
       {manual && !current && (
         <div className="lh-manual lh-glass">
           <b>{cabinets[manual].label}</b>
-          {manual === 'closet' ? (
+          {canEnable(home, manual) ? (
             <>
-              <span>启用后将在收纳箱中新建卧室和衣柜</span>
+              <span>
+                {manual === 'closet' ? '启用后将新建卧室和空衣柜' : '启用后将新建客厅、空边柜和空储物箱'}
+              </span>
               <button
                 disabled={pending}
                 className="hud-btn hud-btn--primary"
                 onClick={async () => {
                   setPending(true);
                   try {
-                    await enableCloset();
+                    await enableCabinet(manual);
                   } catch (e) {
-                    setError(e instanceof Error ? e.message : '无法启用衣柜');
+                    setError(e instanceof Error ? e.message : '无法启用家具');
                   } finally {
                     setPending(false);
                   }
                 }}
               >
-                启用衣柜收纳
+                {manual === 'closet' ? '启用衣柜收纳' : '启用客厅收纳'}
               </button>
             </>
           ) : (
-            <span>原家具已移除，可在收纳箱中查看回收站。</span>
+            <span>未关联此家具，可在房间管理中查看已有家具和回收站。</span>
           )}
           <button className="hud-btn hud-btn--ghost" disabled={pending} onClick={() => setManual('')}>
             关闭
@@ -539,7 +517,10 @@ export default function Lakehouse(props: Props) {
       {help && (
         <Modal title="湖畔居漫游" theme="light" onClose={() => setHelp(false)}>
           <div className="lh-help">
-            <p>这套三房间样板住宅长 8.6 米、宽 6.6 米，层高 2.8 米。室内布局固定，和收纳箱共用本机物品记录。</p>
+            <p>
+              这套三房间样板住宅长 8.6 米、宽 6.6 米，层高 2.8
+              米。室内布局固定。点「户型设计」绘制自己的家，点「房间管理」整理家具和物品。
+            </p>
             <p>
               <b>全景</b>　拖动旋转，滚轮或双指缩放。点房间进入，点家具查看收纳。
             </p>
@@ -554,8 +535,8 @@ export default function Lakehouse(props: Props) {
               <b>实物</b>
               　可点开抽屉里的护照、钥匙等示例，圆环标出选中的物品。部分层位配有模型，实际数量和自建物品以清单为准。
             </p>
-            <a href="#storage" className="hud-btn hud-btn--primary">
-              返回我的收纳箱
+            <a href="#storage/manage" className="hud-btn hud-btn--primary">
+              打开房间管理
             </a>
           </div>
         </Modal>

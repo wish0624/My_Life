@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components';
+import { enableSampleStorage } from '../house/sampleStorage';
 import { hosted } from '../cloud';
 import { allDrawers, createFurniture, drawerAt, locateSlot, maxQuantity, resizeDrawers, roomById } from './inventory';
 import type { Furniture, FurnitureKind, Item, Position, Room, SubBox } from './inventory';
@@ -21,6 +22,7 @@ import { RoomView } from './RoomView';
 import type { StudioScene } from './studioScene';
 import './storage.css';
 
+const PlanEditor = lazy(() => import('../house/PlanEditor'));
 const Lakehouse = lazy(() => import('../house/Lakehouse'));
 
 type Dialog =
@@ -32,9 +34,9 @@ type Dialog =
   | { type: 'item'; origin: Position; original?: Item };
 
 export type StorageTarget = Position & { itemId?: string };
-type Props = { tour?: boolean; target?: StorageTarget; create?: boolean; nonce?: number; reducedMotion: boolean };
+type Props = { tour?: boolean; plan?: boolean; target?: StorageTarget; create?: boolean; nonce?: number; reducedMotion: boolean };
 
-export default function StorageWorkspace({ tour, target, create, nonce, reducedMotion }: Props) {
+export default function StorageWorkspace({ tour, plan, target, create, nonce, reducedMotion }: Props) {
   const { home, failure, status, setStatus, sync, commit, step, canUndo, canRedo } = useHome();
   const [roomId, setRoomId] = useState('study');
   const [gallery, setGallery] = useState(false);
@@ -78,21 +80,9 @@ export default function StorageWorkspace({ tour, target, create, nonce, reducedM
     setRoomId(at.roomId); setActiveId(resolved.furniture.id); setArranging(false); setPlacing(null);
     setInspector({ roomId: at.roomId, drawerId: at.drawerId, itemId }); setStatus('');
   }
-  async function enableCloset() {
-    const latest = await commit(current => {
-      if (current.rooms.some(r => r.furniture.some(f => f.id === 'closet'))) return false;
-      const bedroom = current.rooms.find(r => r.name === '卧室');
-      if (bedroom) throw new Error('已有同名卧室。请先在收纳箱中更改房间名称。');
-      if (current.trash.some(t => (t.kind === 'furniture' && t.value.id === 'closet') ||
-          (t.kind === 'room' && t.value.furniture.some(f => f.id === 'closet'))))
-        throw new Error('衣柜已在回收站，可在收纳箱中恢复。');
-      const wardrobe = createFurniture('bookcase', 4.2, .62);
-      wardrobe.id = 'closet'; wardrobe.name = '卧室衣柜';
-      wardrobe.drawers.forEach((d, i) => { d.name = ['顶层储物', '挂衣区', '底层收纳'][i]; });
-      current.rooms.push({ id: crypto.randomUUID(), name: '卧室', kind: '3d', furniture: [wardrobe],
-        world: { blocks: [], chest: [4, 1], chestY: 0 } });
-    });
-    const at = allDrawers(latest).find(d => d.furnitureId === 'closet');
+  async function enableCabinet(id: string) {
+    const latest = await commit(current => enableSampleStorage(current, id));
+    const at = allDrawers(latest).find(d => d.furnitureId === id);
     if (at) locate(at, undefined, latest);
   }
 
@@ -239,7 +229,17 @@ export default function StorageWorkspace({ tour, target, create, nonce, reducedM
 
   if (!home || !room) return failure ? <div role="alert" className="storage-loading"><p>{failure}</p>
     <button className="hud-btn" onClick={() => void sync()}>重新读取</button></div> :
-    <p className="storage-loading" role="status">正在打开我的收纳箱…</p>;
+    <p className="storage-loading" role="status">正在打开我的家…</p>;
+
+  if (plan) return <Suspense fallback={<p className="storage-loading">正在打开户型设计…</p>}>
+    <PlanEditor initial={home.floorPlan} save={async (previous, draft) => {
+      const saved = await commit(current => {
+        unchanged(previous, current.floorPlan);
+        current.floorPlan = structuredClone(draft);
+      });
+      return saved.floorPlan!;
+    }} />
+  </Suspense>;
 
   const selectedId = (location || arranging) && !placing ? selected?.id ?? null : null;
   const views = { room, selectedId, arranging, inspecting: !!location, placingKind: placing, onSelectFurniture: openFurniture };
@@ -250,7 +250,7 @@ export default function StorageWorkspace({ tour, target, create, nonce, reducedM
         box={location?.box?.id ?? ''} hit={inspector?.itemId ?? ''} reduced={reducedMotion}
         current={location?.furniture.id} layer={location?.layerIndex ?? 0}
         locate={locate} close={() => setInspector(undefined)} list={() => setDialog({ type: 'collection' })}
-        enableCloset={enableCloset} />
+        enableCabinet={enableCabinet} />
     </Suspense> : gallery ? <FurnitureGallery room={room} selectedId={selectedId} onSelect={f => openFurniture(f.id)} onAddFurniture={() => editFurniture()} /> :
       room.kind === 'photo' ? <PhotoRoomView {...views} onPhotoClick={position} /> :
       <RoomView {...views} scene={scene} activeLayerIndex={location?.layerIndex ?? 0} reducedMotion={reducedMotion}
@@ -276,7 +276,6 @@ export default function StorageWorkspace({ tour, target, create, nonce, reducedM
       <p>房间还是空的</p><button className="hud-btn hud-btn--primary" onClick={() => editFurniture()}>添置第一件家具</button>
     </div>}
     {!tour && !gallery && !arranging && !location && room.kind !== 'photo' && <div className="storage-camera-pill hud-glass" role="group" aria-label="视角控制">
-      {!hosted && <a className="hud-btn hud-btn--ghost" href="#home" aria-label="参观样板间"><Icon name="home" size={16} />样板间</a>}
       <button type="button" className="hud-btn hud-btn--ghost hud-btn--icon" aria-label="缩小场景" onClick={() => scene.current?.zoomBy(-1)}><Icon name="minus" size={16} /></button>
       <button type="button" className="hud-btn hud-btn--ghost hud-btn--icon" aria-label="放大场景" onClick={() => scene.current?.zoomBy(1)}><Icon name="plus" size={16} /></button>
       <button type="button" className="hud-btn hud-btn--ghost" onClick={() => scene.current?.reset()}><Icon name="focus" size={15} /><span>全景</span></button>
@@ -368,6 +367,7 @@ export default function StorageWorkspace({ tour, target, create, nonce, reducedM
     {dialog?.type === 'backup' && <BackupDialog home={home} close={close} replace={async (data, expected) => {
       const latest = await commit(current => {
         if (current.revision !== expected) throw new Error('恢复预览后有新记录，请重新选择备份。');
+        current.floorPlan = structuredClone(data.floorPlan);
         current.rooms = structuredClone(data.rooms); current.trash = structuredClone(data.trash);
       }, 'restore');
       setRemoved([]); selectRoom(latest.rooms[0].id); close(); setStatus('已恢复备份');

@@ -31,7 +31,7 @@ async function capture(name) {
   if (issues.length) failures.push({ name, issues });
 }
 try {
-  await p.goto(base + '#storage');
+  await p.goto(base + '#storage/manage');
   const canvas = p.locator('canvas[data-rendered]');
   await canvas.waitFor({ timeout: 45000 });
   await capture('mobile-3d');

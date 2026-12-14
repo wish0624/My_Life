@@ -673,3 +673,82 @@
 .lakehouse:has(.lh-message) .lh-found {
   display: none;
 }
+
+.lh-tools > a {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  font-size: 14px;
+  height: 44px;
+  padding-inline: 15px;
+  text-decoration: none;
+  white-space: nowrap;
+}
+.lh-tools > a:hover {
+  background: white;
+}
+@media (max-width: 940px) {
+  .lh-tools > a:is(.lh-design, .lh-manage) svg {
+    display: none;
+  }
+  .lh-tools > a span {
+    display: block;
+    font-size: 13px;
+    font-weight: 560;
+  }
+  .lh-tools > a {
+    width: 76px;
+    padding: 0;
+  }
+}
+@media (max-width: 850px) {
+  .lh-tools {
+    gap: 5px;
+  }
+}
+@media (max-width: 490px) {
+  .lh-brand b {
+    display: none;
+  }
+  .lh-brand {
+    width: 44px;
+    padding: 0;
+    justify-content: center;
+  }
+  .lh-tools {
+    gap: 3px;
+  }
+  .lh-tools > a.lh-manage {
+    width: 44px;
+  }
+  .lh-tools > a.lh-manage svg {
+    display: block;
+  }
+  .lh-tools > a.lh-manage span {
+    display: none;
+  }
+}
+@media (max-width: 385px) {
+  .lh-tools > a.lh-design {
+    width: 44px;
+  }
+  .lh-tools > a.lh-design span {
+    font-size: 0;
+  }
+  .lh-tools > a.lh-design span::after {
+    content: '户型';
+    font-size: 13px;
+  }
+}
+@media (max-width: 365px) {
+  .lh-tools {
+    gap: 1px;
+  }
+  .lakehouse {
+    --lh-edge: 4px;
+  }
+  .lh-head {
+    gap: 1px;
+  }
+}
