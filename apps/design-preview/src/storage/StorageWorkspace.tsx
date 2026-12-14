@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import { Icon } from '../components';
 import { hosted } from '../cloud';
 import { allDrawers, createFurniture, drawerAt, locateSlot, maxQuantity, resizeDrawers, roomById } from './inventory';
@@ -21,6 +21,8 @@ import { RoomView } from './RoomView';
 import type { StudioScene } from './studioScene';
 import './storage.css';
 
+const Lakehouse = lazy(() => import('../house/Lakehouse'));
+
 type Dialog =
   | { type: 'room'; original?: Room }
   | { type: 'collection'; dueOnly?: boolean }
@@ -30,9 +32,9 @@ type Dialog =
   | { type: 'item'; origin: Position; original?: Item };
 
 export type StorageTarget = Position & { itemId?: string };
-type Props = { target?: StorageTarget; create?: boolean; nonce?: number; reducedMotion: boolean };
+type Props = { tour?: boolean; target?: StorageTarget; create?: boolean; nonce?: number; reducedMotion: boolean };
 
-export default function StorageWorkspace({ target, create, nonce, reducedMotion }: Props) {
+export default function StorageWorkspace({ tour, target, create, nonce, reducedMotion }: Props) {
   const { home, failure, status, setStatus, sync, commit, step, canUndo, canRedo } = useHome();
   const [roomId, setRoomId] = useState('study');
   const [gallery, setGallery] = useState(false);
@@ -76,6 +78,24 @@ export default function StorageWorkspace({ target, create, nonce, reducedMotion 
     setRoomId(at.roomId); setActiveId(resolved.furniture.id); setArranging(false); setPlacing(null);
     setInspector({ roomId: at.roomId, drawerId: at.drawerId, itemId }); setStatus('');
   }
+  async function enableCloset() {
+    const latest = await commit(current => {
+      if (current.rooms.some(r => r.furniture.some(f => f.id === 'closet'))) return false;
+      const bedroom = current.rooms.find(r => r.name === '卧室');
+      if (bedroom) throw new Error('已有同名卧室。请先在收纳箱中更改房间名称。');
+      if (current.trash.some(t => (t.kind === 'furniture' && t.value.id === 'closet') ||
+          (t.kind === 'room' && t.value.furniture.some(f => f.id === 'closet'))))
+        throw new Error('衣柜已在回收站，可在收纳箱中恢复。');
+      const wardrobe = createFurniture('bookcase', 4.2, .62);
+      wardrobe.id = 'closet'; wardrobe.name = '卧室衣柜';
+      wardrobe.drawers.forEach((d, i) => { d.name = ['顶层储物', '挂衣区', '底层收纳'][i]; });
+      current.rooms.push({ id: crypto.randomUUID(), name: '卧室', kind: '3d', furniture: [wardrobe],
+        world: { blocks: [], chest: [4, 1], chestY: 0 } });
+    });
+    const at = allDrawers(latest).find(d => d.furnitureId === 'closet');
+    if (at) locate(at, undefined, latest);
+  }
+
   function openFurniture(id: string, index = 0) {
     if (!room) return;
     const f = room.furniture.find(f => f.id === id);
@@ -225,14 +245,20 @@ export default function StorageWorkspace({ target, create, nonce, reducedMotion 
   const views = { room, selectedId, arranging, inspecting: !!location, placingKind: placing, onSelectFurniture: openFurniture };
 
   return <div className={'home-storage' + (location ? ' is-inspecting' : '') + (arranging ? ' is-arranging' : '')}>
-    {gallery ? <FurnitureGallery room={room} selectedId={selectedId} onSelect={f => openFurniture(f.id)} onAddFurniture={() => editFurniture()} /> :
+    {tour ? <Suspense fallback={<p className="storage-loading" role="status">正在打开湖畔居…</p>}>
+      <Lakehouse home={home}
+        box={location?.box?.id ?? ''} hit={inspector?.itemId ?? ''} reduced={reducedMotion}
+        current={location?.furniture.id} layer={location?.layerIndex ?? 0}
+        locate={locate} close={() => setInspector(undefined)} list={() => setDialog({ type: 'collection' })}
+        enableCloset={enableCloset} />
+    </Suspense> : gallery ? <FurnitureGallery room={room} selectedId={selectedId} onSelect={f => openFurniture(f.id)} onAddFurniture={() => editFurniture()} /> :
       room.kind === 'photo' ? <PhotoRoomView {...views} onPhotoClick={position} /> :
       <RoomView {...views} scene={scene} activeLayerIndex={location?.layerIndex ?? 0} reducedMotion={reducedMotion}
         onFloorClick={position} onFallback={() => { setGallery(true); setArranging(false); setStatus('3D 暂不可用，已打开家具画廊。'); }} />}
-    <StorageTools home={home} room={room} gallery={gallery} arranging={arranging} selectRoom={selectRoom}
+    {!tour && <StorageTools home={home} room={room} gallery={gallery} arranging={arranging} selectRoom={selectRoom}
       settings={() => setDialog({ type: 'room', original: room })} createRoom={() => setDialog({ type: 'room' })}
       locate={locate} view={next => { setGallery(next); setArranging(false); setPlacing(null); setInspector(undefined); }}
-      arrange={() => enterArrangement(!arranging)} overview={dueOnly => setDialog({ type: 'collection', dueOnly })} />
+      arrange={() => enterArrangement(!arranging)} overview={dueOnly => setDialog({ type: 'collection', dueOnly })} />}
 
     {location && <Inspector location={location} hit={inspector?.itemId ?? ''} go={locate} close={() => setInspector(undefined)}
       editFurniture={() => editFurniture(location.furniture)}
@@ -246,10 +272,11 @@ export default function StorageWorkspace({ target, create, nonce, reducedMotion 
         item.quantity = quantity; item.updatedAt = Date.now();
       }).catch(report)} />}
 
-    {!room.furniture.length && !arranging && !gallery && <div className="storage-first">
+    {!tour && !room.furniture.length && !arranging && !gallery && <div className="storage-first">
       <p>房间还是空的</p><button className="hud-btn hud-btn--primary" onClick={() => editFurniture()}>添置第一件家具</button>
     </div>}
-    {!gallery && !arranging && !location && room.kind !== 'photo' && <div className="storage-camera-pill hud-glass" role="group" aria-label="视角控制">
+    {!tour && !gallery && !arranging && !location && room.kind !== 'photo' && <div className="storage-camera-pill hud-glass" role="group" aria-label="视角控制">
+      {!hosted && <a className="hud-btn hud-btn--ghost" href="#home" aria-label="参观样板间"><Icon name="home" size={16} />样板间</a>}
       <button type="button" className="hud-btn hud-btn--ghost hud-btn--icon" aria-label="缩小场景" onClick={() => scene.current?.zoomBy(-1)}><Icon name="minus" size={16} /></button>
       <button type="button" className="hud-btn hud-btn--ghost hud-btn--icon" aria-label="放大场景" onClick={() => scene.current?.zoomBy(1)}><Icon name="plus" size={16} /></button>
       <button type="button" className="hud-btn hud-btn--ghost" onClick={() => scene.current?.reset()}><Icon name="focus" size={15} /><span>全景</span></button>

@@ -1,4 +1,4 @@
-import { mediaUrl } from '../runtime';
+import { ItemPhoto } from './ItemPhoto';
 import { useEffect, useRef, useState } from 'react';
 import { Icon } from '../components';
 import { contentCount, drawerName, furnitureEntryCount, kindMeta, maxBoxDepth, maxQuantity, slotPath } from './inventory';
@@ -41,7 +41,7 @@ export function Inspector({ location, hit, go, close, editFurniture, editBox, ed
   return <aside className="storage-inspector hud-glass" aria-label="家具收纳详情">
     <div className="storage-inspector-head">
       <div>
-        <small className="hud-eyebrow">{room.name} · {kindMeta(furniture.kind).short} · {furnitureEntryCount(furniture)} 项</small>
+        <small className="hud-eyebrow">{room.name} · {furniture.id === 'closet' && furniture.kind === 'bookcase' ? '衣柜' : kindMeta(furniture.kind).short} · {furnitureEntryCount(furniture)} 项</small>
         <h3 title={furniture.name}>{furniture.name}</h3>
       </div>
       <div className="storage-inspector-actions">
@@ -94,8 +94,8 @@ function ItemCard({ item, hit, open, change }: { item: Item; hit: boolean; open(
   return <div className={'storage-item storage-item-card' + (hit ? ' is-hit' : '')}>
     <button type="button" className="storage-item-main" onClick={open}>
       <span className="storage-item-media">
-        {item.photo ? <img src={mediaUrl(item.photo)} alt="" className="storage-thumb" loading="lazy" /> :
-          <span className="storage-thumb storage-thumb--letter" aria-hidden="true">{Array.from(item.name)[0]}</span>}
+        <ItemPhoto item={item} className="storage-thumb" fallback={
+          <span className="storage-thumb storage-thumb--letter" aria-hidden="true">{Array.from(item.name)[0]}</span>} />
       </span>
       <span className="storage-item-text">
         <b>{item.name}</b>

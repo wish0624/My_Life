@@ -105,6 +105,7 @@ export function ItemEditor({ home, origin, item, close, save, remove }: {
     if (remindOn && expiresOn && remindOn > expiresOn) throw new Error('提醒日期不能晚于到期日期。');
     await save(target, {
       id: item?.id ?? crypto.randomUUID(), name: name.trim(), note: note.trim(), quantity: qty,
+      sample: item?.sample && item.name === name.trim() && item.photo === (photo || undefined) ? true : undefined,
       tags: parseTags(tags), expiresOn: expiresOn || undefined, remindOn: remindOn || undefined, photo: photo || undefined,
     });
   }

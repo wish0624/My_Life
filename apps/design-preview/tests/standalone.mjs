@@ -107,6 +107,22 @@ try {
   await button('关闭弹窗').click();
   console.log('PASS 完全离线导出含图片的 JSON 并校验恢复预览');
 
+  if (await page.locator('.storage-inspector').count()) await button('收起抽屉').click();
+  await page.getByRole('link', {name:'参观样板间'}).click();
+  await page.locator('.lh-viewport[data-view="plan"][data-settled="true"]').waitFor();
+  const search = page.getByRole('searchbox',{name:'全屋搜索'});
+  await search.click();
+  await search.fill('编织');
+  await page.locator('.lh-results button').first().click();
+  await page.locator('.lh-viewport[data-view="oak-bookcase"][data-slot="box-tech"][data-settled="true"]').waitFor();
+  await page.locator('.lh-found').waitFor();
+  await saved();
+  assert.deepEqual(requests, []);
+  await capture('home');
+  await page.getByRole('link',{name:'返回我的收纳箱'}).click();
+  await page.locator('[data-rendered="studio-3d"]').waitFor();
+  console.log('PASS 离线解压住宅、加载材质、打开书柜子盒并保留数量');
+
   await page.locator('.hud-brand').click();
   await page.locator('.entry-core').click();
   await page.getByText('欢迎回来，体验').waitFor();

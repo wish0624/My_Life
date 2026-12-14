@@ -1,4 +1,4 @@
-import { mediaUrl } from '../runtime';
+import { ItemPhoto } from './ItemPhoto';
 import { useState } from 'react';
 import { Modal } from '../components';
 import { allDrawers, searchDrawers } from './inventory';
@@ -124,7 +124,7 @@ export function CollectionDialog({ home, dueOnly, close, locate, apply }: Props)
               if (!batch) { locate(d, item.id); return; }
               setSelected(active ? selected.filter(row => row.item.id !== item.id) : [...selected, { item, drawerId: d.drawerId }]);
             }}>
-            {item.photo && <img loading="lazy" src={mediaUrl(item.photo)} alt="" />}
+            <ItemPhoto item={item} />
             <span className="inventory-line"><b>{item.name}{(item.quantity ?? 1) > 1 ? ' ×' + item.quantity : ''}</b>
               {item.note && <small>{item.note}</small>}{!!item.tags?.length && <small>{item.tags.join(' · ')}</small>}
               {info && <small className="storage-alert">{info} · {info === '待提醒' ? item.remindOn : item.expiresOn}</small>}

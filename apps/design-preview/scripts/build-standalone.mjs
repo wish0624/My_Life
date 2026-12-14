@@ -4,7 +4,7 @@ import { readFileSync, writeFileSync, existsSync, mkdirSync, readdirSync } from 
 import { dirname, extname } from 'node:path';
 
 const read = path => readFileSync(path, 'utf8');
-const types = { '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
+const types = { '.gz': 'application/gzip', '.jpg': 'image/jpeg', '.mp4': 'video/mp4', '.webp': 'image/webp', '.svg': 'image/svg+xml' };
 function embed(path) {
   const type = types[extname(path)];
   if (!type) throw new Error('Unsupported file in offline bundle: ' + path);
@@ -15,6 +15,7 @@ function embed(path) {
 const names = [
   'portrait.webp', 'wardrobe.webp', 'jacket.webp', 'vesper-worlds-poster.jpg', 'vesper-worlds.mp4',
   'vesper-portrait-poster.jpg', 'vesper-portrait.mp4',
+  ...readdirSync('public/assets/house').map(file => 'house/' + file),
   ...readdirSync('public/assets/storage-studio').filter(file => file.endsWith('.webp')).map(file => 'storage-studio/' + file),
 ];
 const assets = Object.fromEntries(names.map(file => ['/assets/' + file, embed('/assets/' + file)]));
@@ -51,6 +52,7 @@ const output = [
   '<style>' + css + '</style></head><body><div id="root"></div>',
   '<script id="licenses" type="text/plain">' + notices + '</script>',
   '<script>window.__mylifeAssets=' + JSON.stringify(assets) + ';</script>',
+  process.argv.includes('--home') ? '<script>if (!location.hash) location.hash="home";</script>' : '',
   '<script type="module">' + js + '</script></body></html>',
 ].join('\n');
 const out = process.argv[2] || '.qa/MyLife.html';

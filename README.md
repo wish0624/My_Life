@@ -6,6 +6,7 @@ MyLife 用 VESPER 入口连接**我的衣橱**和**我的收纳箱**。在私人
 
 - [使用、构建与验证](apps/design-preview/README.md)
 - [私人站点、邀请朋友与备份迁移](apps/design-preview/PRIVATE-DEPLOYMENT.md)
+- [三维住宅样板与建模工具](tools/house/README.md) · 在本机或演示版收纳箱中选择「样板间」
 - [操作指南和验收截图](apps/design-preview/CORE-PREVIEW.md) · [测试记录](apps/design-preview/QA.md)
 
 ## 从这里阅读

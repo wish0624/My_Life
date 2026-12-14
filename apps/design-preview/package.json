@@ -19,6 +19,7 @@
     "test:html": "node tests/standalone.mjs",
     "test:cloud": "node tests/cloud-browser.mjs",
     "test:account": "node tests/entry-account.mjs",
+    "test:home": "node --test tests/house-model.mjs && node tests/house-browser.mjs",
     "test:film": "node tests/entry-film.mjs",
     "test:viewport": "node tests/storage-viewport.mjs",
     "test:workflows": "node tests/storage-workflows.mjs",

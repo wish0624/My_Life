@@ -21,9 +21,15 @@ Create ONE ultra-wide 3:1 landscape product-render sprite sheet for a high-end s
 
 </details>
 
+## 湖畔居三维住宅
+
+[建模与烘焙脚本](../../tools/house/README.md)在 Blender 中按米生成住宅、家具和物件。浏览器使用 [压缩模型](public/assets/house/home.glb.gz)、[光照图](public/assets/house/light.webp)及[木纹、编织与石材细节](public/assets/house/detail.webp)。室内的几何与光照可从任意可达视角查看。[窗外湖景](public/assets/house/view.webp)是由内置 ImageGen 生成的远景纹理，仅在窗外使用。
+
+[补充物品图集](public/assets/storage-studio/item-extras.webp)由内置 ImageGen 生成并编码为 WebP，按三行三列展示画册、手账、剪刀、镜头布、遥控器、香薰、创可贴、披肩毯和手柄。该图集仅用于原有样例缺图时的显示，不写入用户照片或备份字段。
+
 ## 资源加载与隐私
 
-入口唤醒前不设置视频源，用户要求减少动态效果时只显示海报。`npm run build:html` 内嵌 MP4、海报、影棚图、衣橱样片、字体与许可声明。示例图在备份中转为数据 URL。用户上传的照片仅来自运行时，不进入构建产物和验收截图。
+入口唤醒前不设置视频源，用户要求减少动态效果时只显示海报。`npm run build:html` 内嵌 MP4、海报、影棚图、衣橱样片、住宅 GLB、光照与材质纹理、字体及许可声明。示例图在备份中转为数据 URL。用户上传的照片仅来自运行时，不进入构建产物和验收截图。
 
 ## 摄影与字体
 

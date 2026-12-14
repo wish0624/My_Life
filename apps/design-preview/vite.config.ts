@@ -5,5 +5,15 @@ export default defineConfig({
   plugins: [react()],
   server: { port: 4173, strictPort: true },
   preview: { port: 4173, strictPort: true },
-  build: { rollupOptions: { output: { manualChunks: id => id.includes('/node_modules/three/') ? 'three' : undefined } } },
+  build: {
+    rollupOptions: {
+      output: {
+        manualChunks(id) {
+          if (id.includes('/node_modules/three/examples/')) return 'gltf';
+          if (id.includes('/node_modules/three/build/three.core')) return 'three-core';
+          if (id.includes('/node_modules/three/')) return 'three';
+        },
+      },
+    },
+  },
 });

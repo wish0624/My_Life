@@ -26,6 +26,21 @@
 
 [3D 空间](docs/storage-review/desktop.png) · [画廊](docs/storage-review/gallery.png) · [抽屉](docs/storage-review/drawer.png) · [多层子盒](docs/storage-review/nested.png) · [实景打点](docs/storage-review/photo.png) · [批量整理](docs/storage-review/batch.png) · [恢复预览](docs/storage-review/restore.png) · [手机布置](docs/storage-review/arrange-mobile.png) · [手机定位](docs/storage-review/mobile-flow.png)
 
+## 湖畔居三维住宅样板
+
+在本机或演示版的收纳箱里选择「样板间」，也可以使用 `#home` 直达。正式私人账号站点保持原有收纳箱。场景基于固定尺寸样板，客厅、卧室和书房的墙体、门洞、家具均有三维几何。与同一来源下的收纳箱共用当前浏览器的记录。首次查看不会自动添加房间。
+
+![客厅、卧室与书房的全景剖视](docs/house-review/plan.webp)
+
+1. **看空间**　拖动转动全景，滚轮或双指缩放。点房间的白点、房间名称或底部导航进入。室内拖动环顾，点击空地可绕过障碍行走，也可用 W A S D、方向键或触屏摇杆。右下方的取景按钮复位，右上方的太阳或月亮切换照明。
+2. **开抽屉**　按 `/` 或 Ctrl / ⌘ + K 搜索「护照」，切换抽屉再点红色护照模型。试着调整数量，在「编辑物品」中把它移至客厅边柜左抽屉，查看清单与模型是否同步。Esc 可逐级返回。清单和搜索在三维场景失效时仍然可用。
+3. **找子盒**　搜「编织线」会拉出书柜内的数码整理盒，点击「上一级」收回。新建子盒和自建物品可以按路径定位。模型只覆盖预设样例与有对应几何的层位，同一物品的多件库存以卡片数量为准。
+4. **试衣柜**　进入卧室，点底部「收纳」再选择衣柜。可先查看柜门开合。点击「启用衣柜收纳」后才会在本机增加卧室和一个三层柜，复用普通收纳箱的分层柜数据。之后可在挂衣区放入物品。已有同名卧室或回收站内仍有样板衣柜时会提示，避免覆盖旧记录。
+
+[客厅](docs/house-review/living.webp) · [卧室](docs/house-review/bedroom.webp) · [穿门看向书房](docs/house-review/door.webp) · [书房](docs/house-review/study.webp) · [傍晚](docs/house-review/evening.webp) · [衣柜](docs/house-review/closet.webp) · [储物箱](docs/house-review/trunk.webp) · [护照定位](docs/house-review/passport.webp) · [数码整理盒](docs/house-review/cable.webp)
+
+[手机全景](docs/house-review/mobile-plan.webp) · [手机书房](docs/house-review/mobile-study.webp) · [手机护照](docs/house-review/mobile-passport.webp) · [手机子盒](docs/house-review/mobile-cable.webp) · [横屏](docs/house-review/landscape.webp) · [模型和光照生成方法](../../tools/house/README.md)
+
 ## 其他入口
 
 | 路由 | 行为 |
@@ -34,6 +49,7 @@
 | `#space` | 跨模块搜索、快捷操作、最近记录。 |
 | `#wardrobe`、`#wardrobe/avatar`、`#wardrobe/outfit` | 衣物、形象、穿搭。支持压缩照片、筛选收藏、编辑删除、参考照与搭配保存。兼容 `#avatar` 和 `#outfit`。 |
 | `#wardrobe/new`、`#wardrobe/item/<id>` | 添加衣物或查看指定衣物。 |
+| `#home` | 本机、单文件和演示站的三维住宅样板。 |
 | `#storage`、`#storage/new` | 打开收纳箱或快速记录。 |
 | `#storage/locate/<room>/<slot>/<item>` | 定位至房间、隔层或任意深度子盒中的物品。 |
 
