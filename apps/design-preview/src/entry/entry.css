@@ -2,18 +2,30 @@
 .entry { position: relative; z-index: 1; grid-area: 1 / 1; display: grid; place-items: center; min-height: 0; overflow: hidden; padding: 24px; background: #000; }
 .entry > *:not(.entry-media) { grid-area: 1 / 1; position: relative; z-index: 2; }
 
-/* ---- 全屏 3D 高斯粒子流转视频背景 ---- */
-.entry-media { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #010205; }
-.entry-video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .38; transform: scale(1.03);
-  transition: opacity 1.1s ease, transform 1.4s cubic-bezier(.22, 1, .36, 1), filter .9s ease; }
-.entry[data-stage="card"] .entry-video { opacity: 1; transform: scale(1); }
-.entry[data-stage="warp"] .entry-video { opacity: .65; transform: scale(1.08); filter: brightness(1.3); }
-.entry-scrim { position: absolute; inset: 0; background: radial-gradient(circle at 50% 50%, rgb(0 0 0 / .08), rgb(0 0 0 / .58) 78%); transition: background-color .9s ease, opacity .9s ease; }
-.entry[data-stage="card"] .entry-scrim { background: rgb(0 0 0 / .16); }
+/* Both film formats open on the exact poster frame. Keep it behind the video
+   until the decoder has delivered pixels, including after a rotation. */
+.entry-media { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; background: #040a11; }
+.entry-lens, .entry-video, .entry-still, .entry-light, .entry-scrim { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.entry-lens { opacity: .57; transform: scale(1); transition: opacity 1.22s ease, transform 1.42s cubic-bezier(.29,.04,.12,1); }
+.entry-video { opacity: 0; transition: opacity .34s ease; }
+.entry-video[data-playing="true"] { opacity: 1; }
+.entry[data-stage="card"] .entry-lens { opacity: 1; transform: scale(1.018); }
+.entry[data-stage="warp"] .entry-lens { opacity: .45; transform: scale(1.15); transition-duration: .72s; }
+.entry-scrim {
+  background: linear-gradient(to bottom, rgb(2 10 17 / .48), transparent 21%, transparent 70%, rgb(1 8 17 / .32)),
+    radial-gradient(ellipse at center, rgb(4 13 25 / .38), rgb(4 10 19 / .08) 46%, rgb(1 6 14 / .25));
+}
+.entry-scrim::before { content: ''; position: absolute; inset: 0; background: radial-gradient(ellipse at center, transparent 8%, rgb(0 5 12 / .43) 84%); transition: opacity 1.24s; }
+.entry[data-stage="card"] .entry-scrim::before { opacity: 0; }
+.entry[data-stage="gate"] .entry-scrim::after {
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse 240px 42px at 50% calc(50% + 166px), rgb(0 6 10 / .55), transparent);
+}
+.entry[data-stage="warp"] .entry-scrim { transition: background-color .72s; }
 
 /* ---- 第一段：居中 224x224 Atlas 双轨圆形入口 ---- */
-.entry-gate { display: grid; place-items: center; transition: opacity .55s ease, transform .65s cubic-bezier(.22, 1, .36, 1); }
-.entry[data-stage="card"] .entry-gate { opacity: 0; transform: scale(1.18); pointer-events: none; }
+.entry-gate { display: grid; place-items: center; transition: opacity .55s ease, transform .94s cubic-bezier(.47, .02, .21, 1); }
+.entry[data-stage="card"] .entry-gate { opacity: 0; transform: scale(2.04); pointer-events: none; }
 .entry[data-stage="warp"] .entry-gate { opacity: 0; transform: scale(1.45); pointer-events: none; }
 
 .entry-core { --charge: 0; position: relative; display: grid; place-items: center; width: min(224px, 56vmin); height: min(224px, 56vmin); padding: 0; border-radius: 50%;
@@ -61,12 +73,12 @@
 /* ---- 第二段：1:1 Atlas 430px 无模糊高光半透明卡片 ---- */
 .entry-card { position: relative; width: min(430px, 100%); display: grid; gap: 0; padding: 40px 32px 28px; overflow: hidden;
   border: 1px solid rgb(255 255 255 / .22); border-radius: 20px;
-  background: linear-gradient(160deg, rgb(7 10 14 / .63), rgb(3 6 10 / .76));
+  background: linear-gradient(160deg, rgb(7 12 19 / .72), rgb(3 6 10 / .8));
   box-shadow: 0 32px 100px rgb(0 0 0 / .62), inset 0 1px rgb(255 255 255 / .12), 0 0 60px rgb(255 255 255 / .04);
   opacity: 0; transform: translateY(10px); pointer-events: none; transition: opacity .7s ease, transform .7s cubic-bezier(.22, 1, .36, 1); }
 .entry-card::before { content: ''; position: absolute; top: 0; left: 18%; right: 18%; height: 1px; pointer-events: none;
   background: linear-gradient(90deg, transparent, #ffffff, transparent); box-shadow: 0 0 22px 2px rgb(255 255 255 / .32); }
-.entry[data-stage="card"] .entry-card { opacity: 1; transform: none; pointer-events: auto; transition-delay: .12s; }
+.entry[data-stage="card"] .entry-card { opacity: 1; transform: none; pointer-events: auto; transition-delay: .24s; }
 .entry[data-stage="warp"] .entry-card { opacity: 0; transform: scale(.96); }
 
 .entry-card h2 { margin: 0 0 28px; text-align: center; color: #f5f5f5; font-size: 28px; font-weight: 500; letter-spacing: -.032em; line-height: 1.2; }

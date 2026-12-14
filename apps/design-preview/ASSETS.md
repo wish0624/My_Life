@@ -2,14 +2,14 @@
 
 ## VESPER 入口、流转世界与模块总览
 
-入口的 **VESPER 纳米光弧环核心**（Mark 85 极简光学）由界面内 SVG 绘制（`src/entry/VesperEntry.tsx`），配合 Atlas 风格的 `224×224` 双轨圆形入口。点击核心后淡入参考 Atlas 比例的 430px 无模糊高光半透明登录卡（含顶部半透明快捷入口、「或」分割线、深色输入框与亮白提交按钮），背景播放本地预烘焙的 Three.js WebGL 3D 高斯粒子海浪流转视频（`public/assets/vesper-worlds.mp4`，1280×720 / 24fps / 20s / H.264，静态首帧 `public/assets/vesper-worlds-poster.jpg` 供减少动态效果时回退），串联云海崖顶神殿、高山峡谷瀑布、古典万神殿穹顶与极光冰川镜湖 4 个写实人文与自然场景，以及 3.8 万凝聚 RGB 高斯粒子海浪 + 深空星野 + 3D 视锥传送框转场。
+入口的 **VESPER 纳米光弧环核心**（Mark 85 极简光学）由界面内 SVG 绘制（`src/entry/VesperEntry.tsx`），配合 Atlas 风格的 `224×224` 双轨圆形入口。点击核心后淡入参考 Atlas 比例的 430px 无模糊高光半透明登录卡（含顶部半透明快捷入口、「或」分割线、深色输入框与亮白提交按钮），背景播放本地预烘焙的四幕短片。神庙云海、峡谷瀑布、古典穹顶和极光镜湖使用内置 ImageGen 生成的两份纹理图集，在 Blender 里以深度网格和四组相机组织空间，再由离线渲染器沿三维曲线生成粒子、光迹和景深。制作脚本见 [vesper-film](../../tools/vesper-film/README.md)。
 
 「我的收纳箱」3D 现代暖木建筑空间（`src/storage/studioScene.ts`）使用程序化 `PMREMGenerator` 暖光影棚环境反射、Canvas PBR 橡木/胡桃木纹与角落环境光遮蔽、左侧日光窗与抽屉内部暖光 `PointLight`；**Apple 极简家具画廊**与**右侧 2 列方图抽屉检查器**配备 5 张统一 `#f6f4ef` 暖白影棚 3D 孤立家具产品图与 8 张 320×320 实物影棚方图（均由内置 ImageGen 生成并本地压缩为 WebP，存放于 `public/assets/storage-studio/`）。
 
 模块总览的衣橱卡片从一张横向图集中取出三个模块视图，于 2026-11-18 使用内置 ImageGen 生成，转换为本地 WebP。
 
 - [三个全息模块的图集](public/assets/module-holograms.webp)
-- [VESPER 3D 高斯粒子流转世界视频](public/assets/vesper-worlds.mp4) · [静态海报帧](public/assets/vesper-worlds-poster.jpg)
+- [横屏 1600 × 900](public/assets/vesper-worlds.mp4) · [竖屏 720 × 900](public/assets/vesper-portrait.mp4) · [横屏海报](public/assets/vesper-worlds-poster.jpg) · [竖屏海报](public/assets/vesper-portrait-poster.jpg)。均为 H.264、30 fps、24 秒，按屏幕比例选择。
 - 收纳箱 Apple 影棚家具图：`public/assets/storage-studio/` 下的 [书柜](public/assets/storage-studio/furn-bookcase.webp) · [五斗柜](public/assets/storage-studio/furn-sideboard.webp) · [洞洞板](public/assets/storage-studio/furn-pegboard.webp) · [滚轮小推车](public/assets/storage-studio/furn-cart.webp) · [亚麻储物箱](public/assets/storage-studio/furn-trunk.webp)
 - 收纳箱示例实物影棚图：`public/assets/storage-studio/item-*.webp`（8 张 320×320 WebP，涵盖护照、钥匙、充电器、胶片相机、编织线、固态硬盘、头戴耳机与护手霜）
 

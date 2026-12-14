@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>转场对比 · MyLife</title>
+<style>
+*{box-sizing:border-box}
+body{background:#090b0f;color:#eef2f6;font:14px/1.5 system-ui,sans-serif;margin:0;color-scheme:dark}
+main{width:min(1200px,94%,calc(161vh - 250px));min-width:min(94%,600px);margin:clamp(12px,4vh,60px) auto}
+header,footer,nav,section{display:flex;align-items:center;gap:8px}
+header,footer{justify-content:space-between;padding:14px 0}
+h1{font-size:16px;letter-spacing:.03em;font-weight:500;margin:0}
+small{font-size:10px;color:#98c9d7;letter-spacing:.23em;margin-right:14px}
+button,a{font:inherit;color:#cad0db;border:1px solid #ffffff1a;border-radius:10px;padding:10px 16px;background:#14171c;cursor:pointer;text-decoration:none}
+button:hover,a:hover{background:#282d34}
+[aria-pressed=true]{color:#0e141a;background:#d5f3fb}
+video{width:100%;aspect-ratio:16/9;border-radius:12px;display:block;background:#000}
+section{background:#171a20;border-radius:10px;padding:3px}
+section button{border:none;padding:7px 16px}
+a{color:#ace3f5;border-color:transparent;background:transparent;padding-right:5px}
+@media(max-width:820px){
+main{width:94%}footer{flex-wrap:wrap;gap:16px}nav{width:100%;display:grid;grid-template-columns:1fr 1fr}nav button{padding:12px 4px}small{display:block}
+}
+</style>
+<main>
+<header><h1><small>VESPER</small>转场对比</h1>
+<section aria-label="影片版本"><button aria-pressed="true">新版</button><button aria-pressed="false">原版</button></section></header>
+<video muted loop controls playsinline preload="metadata" poster="/assets/vesper-worlds-poster.jpg" src="/assets/vesper-worlds.mp4" aria-label="四幕流转"></video>
+<footer>
+<nav aria-label="跳至转场"><button>神庙 → 瀑布</button><button>瀑布 → 穹顶</button><button>穹顶 → 极光</button><button>极光 → 神庙</button></nav>
+<button id="slow" aria-pressed="false">0.5× 慢放</button>
+<a href="/">体验登录界面 ↗</a>
+</footer>
+</main>
+<script>
+const film=document.querySelector('video'), slow=document.querySelector('#slow')
+const versions=[...document.querySelectorAll('section button')]
+const paths=[film.src,'/film/original.mp4']
+let version=0
+const lengthOfShot=()=>version?5:6
+const play=()=>film.play().catch(()=>{})
+if(!matchMedia('(prefers-reduced-motion: reduce)').matches)play()
+versions.forEach((button,i)=>button.onclick=()=>{
+  if(version===i)return
+  const shot=Math.floor(film.currentTime/lengthOfShot())%4
+  const offset=film.currentTime%lengthOfShot()
+  const resume=!film.paused
+  version=i
+  versions.forEach((b,j)=>b.setAttribute('aria-pressed',String(i===j)))
+  film.removeAttribute('poster')
+  film.src=paths[i]
+  film.currentTime=shot*lengthOfShot()+Math.min(offset,lengthOfShot()-.05)
+  if(resume)play()
+})
+slow.onclick=()=>{
+  film.defaultPlaybackRate=film.playbackRate=film.playbackRate===1?.5:1
+  slow.setAttribute('aria-pressed',String(film.playbackRate===.5))
+}
+document.querySelectorAll('nav button').forEach((button,i)=>button.onclick=()=>{
+  film.currentTime=i*lengthOfShot()+2.2
+  play()
+})
+</script>
+</html>

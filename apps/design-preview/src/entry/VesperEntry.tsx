@@ -1,3 +1,4 @@
+import { GateLight } from './GateLight';
 import { mediaUrl } from '../runtime';
 import { useEffect, useId, useRef, useState } from 'react';
 import type { PointerEvent } from 'react';
@@ -58,13 +59,26 @@ export function VesperEntry({ reduced, account, onEnter, onWarp }: {
   const submit = useRef<HTMLButtonElement>(null);
   const tilt = useRef<HTMLSpanElement>(null);
   const video = useRef<HTMLVideoElement>(null);
+  const [portrait, setPortrait] = useState(() => matchMedia('(max-aspect-ratio: 1/1)').matches);
+  const film = portrait ? 'vesper-portrait' : 'vesper-worlds';
+  const poster = mediaUrl('/assets/' + film + '-poster.jpg');
+  const [playing, setPlaying] = useState('');
   const card = useRef<HTMLFormElement>(null);
   const waiting = hosted && !remote;
   const play = !reduced && stage !== 'gate';
 
   useEffect(() => {
+    const query = matchMedia('(max-aspect-ratio: 1/1)');
+    const update = () => setPortrait(query.matches);
+    query.addEventListener('change', update);
+    update();
+    return () => query.removeEventListener('change', update);
+  }, []);
+
+  useEffect(() => {
     const el = video.current;
     if (!el) return;
+    if (!play) setPlaying('');
     const sync = () => {
       if (!play || document.hidden) el.pause();
       else void el.play().catch(() => { /* Keep the poster if playback is unavailable. */ });
@@ -72,7 +86,7 @@ export function VesperEntry({ reduced, account, onEnter, onWarp }: {
     sync();
     document.addEventListener('visibilitychange', sync);
     return () => document.removeEventListener('visibilitychange', sync);
-  }, [play]);
+  }, [play, film]);
 
   useEffect(() => {
     if (stage !== 'card') return;
@@ -118,9 +132,14 @@ export function VesperEntry({ reduced, account, onEnter, onWarp }: {
   return <section className="entry" data-stage={stage} aria-labelledby="entry-title"
     onKeyDown={e => { if (e.key === 'Escape' && stage === 'card') backToGate(); }}>
     <div className="entry-media" aria-hidden="true">
-      <video ref={video} className="entry-video" autoPlay={play} loop muted playsInline preload={play ? 'auto' : 'none'}
-        poster={mediaUrl('/assets/vesper-worlds-poster.jpg')} src={play ? mediaUrl('/assets/vesper-worlds.mp4') : undefined} />
+      <div className="entry-lens">
+        <img className="entry-still" src={poster} alt="" fetchPriority="high" />
+        <video ref={video} key={film} className="entry-video" autoPlay={play} loop muted playsInline
+          data-playing={play && playing === film} onPlaying={() => setPlaying(film)} onError={() => setPlaying('')}
+          preload={play ? 'auto' : 'none'} poster={poster} src={play ? mediaUrl('/assets/' + film + '.mp4') : undefined} />
+      </div>
       <div className="entry-scrim" />
+      {!reduced && <GateLight phase={stage} />}
     </div>
     <h1 id="entry-title" className="hud-sr">MyLife 入口</h1>
     <div className="entry-gate" inert={stage !== 'gate'}>

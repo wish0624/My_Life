@@ -14,6 +14,7 @@ function embed(path) {
 // Resolve the media at display time. A preview and a deployed account can exchange the same backup.
 const names = [
   'portrait.webp', 'wardrobe.webp', 'jacket.webp', 'vesper-worlds-poster.jpg', 'vesper-worlds.mp4',
+  'vesper-portrait-poster.jpg', 'vesper-portrait.mp4',
   ...readdirSync('public/assets/storage-studio').filter(file => file.endsWith('.webp')).map(file => 'storage-studio/' + file),
 ];
 const assets = Object.fromEntries(names.map(file => ['/assets/' + file, embed('/assets/' + file)]));

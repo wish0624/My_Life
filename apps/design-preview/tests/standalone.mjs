@@ -54,7 +54,7 @@ try {
   await capture('gate');
   await page.locator('.entry-core').click();
   await page.waitForFunction(() => document.querySelector('video')?.currentTime > .15);
-  assert.deepEqual(await page.locator('video').evaluate(v => [v.duration, v.videoWidth, v.videoHeight]), [20, 1280, 720]);
+  assert.deepEqual(await page.locator('video').evaluate(v => [v.duration, v.videoWidth, v.videoHeight]), [24, 1600, 900]);
   await page.waitForFunction(() => document.activeElement?.getAttribute('aria-label') === '你的名字');
   await capture('entry');
   await page.locator('.entry-field input').fill('体验');

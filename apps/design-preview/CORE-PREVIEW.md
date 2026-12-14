@@ -4,13 +4,15 @@
 
 ## 入口与账号
 
-首屏保留居中的 224 × 224 双轨圆环。轻触 VESPER，或聚焦后按 Enter / 空格。核心淡出后，430px 玻璃卡片随景观浮现。背景沿用本地预烘焙的粒子海浪 MP4，唤醒前只加载海报。开启减少动态效果时使用静态海报，页面隐藏时暂停视频。
+首屏保留居中的 224 × 224 双轨圆环。轻触 VESPER，或聚焦后按 Enter / 空格。核心淡出后，430px 玻璃卡片随景观浮现。唤醒前只加载海报。唤醒时圆环向外释放微光，随后只播放本地短片。横屏与竖屏使用独立构图，24 秒一轮，四幕为神庙云海、峡谷瀑布、穹顶和极光镜湖。开启减少动态效果时使用静态海报，页面隐藏时暂停视频。
 
 - **私人站点**由 ChatGPT 验证受邀身份。首次可直接继续，默认称呼为 Vesper，也可以填写 1–20 个字。再次进入显示称呼和账号。右上角「浏览设置」可改称呼、退出或切换。不同账号各有一间带四件空家具的初始书房、独立衣橱和照片空间。
 - **本机和离线预览**可使用默认档案、编辑或清除称呼。更换称呼会共用本机记录，任何能打开该浏览器的人都可以访问。示例包括书房和客厅。
 - Esc 从卡片回到核心。Enter 提交称呼。表单会提示空白或无效名称。弹窗支持 Tab / Shift+Tab 循环和 Esc 关闭。减少动态效果同时遵守系统偏好。
 
-[核心](docs/storage-review/gate.png) · [账号入口](docs/storage-review/entry.png) · [手机入口](docs/storage-review/entry-mobile.png) · [账号设置](docs/storage-review/account.png) · [总览](docs/storage-review/modules.png)
+每轮第 3.8、9.8、15.8 和 21.8 秒是转场中心。可在[独立对比页](../../tools/vesper-film/README.md)按章节回看、慢放或切换原版。
+
+[横屏光轨](docs/storage-review/flow.png) · [竖屏光轨](docs/storage-review/flow-mobile.png) · [核心](docs/storage-review/gate.png) · [账号入口](docs/storage-review/entry.png) · [手机入口](docs/storage-review/entry-mobile.png) · [账号设置](docs/storage-review/account.png) · [总览](docs/storage-review/modules.png)
 
 ## 试用收纳箱
 

@@ -45,7 +45,8 @@ async function device(name, width = 1366) {
 }
 
 try {
-  for (const route of ['/', '/design-preview/core', '/assets/vesper-worlds-poster.jpg', '/assets/vesper-worlds.mp4']) {
+  for (const route of ['/', '/design-preview/core', '/assets/vesper-worlds-poster.jpg', '/assets/vesper-worlds.mp4',
+    '/assets/vesper-portrait-poster.jpg', '/assets/vesper-portrait.mp4']) {
     const response = await worker.dispatchFetch(origin + route, { headers: identity('check') });
     assert.equal(response.status, 200, route);
     if (route.startsWith('/assets/')) assert.ok((await response.arrayBuffer()).byteLength > 10000);
