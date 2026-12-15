@@ -52,7 +52,7 @@ hash 路由，由 `CorePreview.tsx` 解析：
 | `#wardrobe`、`#wardrobe/avatar`、`#wardrobe/outfit` | 我的衣橱：衣物 / 形象 / 穿搭 |
 | `#storage`、`#home` | 我的家，直接显示湖畔居 |
 | `#storage/manage` | 房间管理，保留暖木或实景房间、家具画廊与数据工具 |
-| `#storage/plan` | 户型设计，包含平面图、三维预览、漫游与 GLB 导出 |
+| `#storage/plan` | 户型设计，包含本机识别户型、实景分析、平面图、三维预览、漫游与 GLB 导出 |
 | `#wardrobe/new`、`#wardrobe/item/<id>` | 意图：加衣物、打开衣物详情 |
 | `#storage/new`、`#storage/locate/<room>/<drawer>/<item>` | 意图：记一件、定位物品（`<item>` 可省略） |
 
@@ -63,6 +63,9 @@ hash 路由，由 `CorePreview.tsx` 解析：
 - ≤ 720px 显示底部导航 `nav[aria-label="模块导航"]`（总览 / 衣橱 / 我的家），顶栏「模块总览」链接隐藏。住宅与户型编辑器全屏时使用自己的返回入口。
 
 ## 4. 加载与性能
+
+- **户型图识别**　`house/recognition` 负责纸面透视校正、按比例提取线段、构建闭合房间和洞口候选。识别图最长边限制在 1600 像素，优先用 Worker 处理，无 Worker 时使用本机同步算法。
+- **实景分析**　`house/vision` 在浏览器解码照片和视频，按画面差异选帧，按需从应用资源加载 NanoDet 和 ONNX Runtime Web。推理由独立 Worker 使用单线程 WebAssembly 完成。单文件构建内嵌模型和运行库。退出时停止推理并释放临时媒体资源。
 
 - **模块懒加载**：`main.tsx` 懒加载 `CorePreview`；衣橱（`WardrobeModule`）与我的家（`StorageWorkspace`）各自 `React.lazy` 成独立 chunk，进入模块时加载；指针悬停或聚焦模块链接时预取对应 chunk。
 - **Three.js** 按需进入住宅与房间管理。平面图使用 SVG，进入三维时加载 `Shell`，开始导出才加载 `GLTFExporter`。光照体积按图纸尺寸与复杂度限制采样数量。键盘或摇杆停止时不持续渲染。

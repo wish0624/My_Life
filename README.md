@@ -6,7 +6,8 @@ MyLife 用 VESPER 入口连接**我的衣橱**和**我的家**。在私人站点
 
 - [使用、构建与验证](apps/design-preview/README.md)
 - [私人站点、邀请朋友与备份迁移](apps/design-preview/PRIVATE-DEPLOYMENT.md)
-- [户型设计与漫游](apps/design-preview/CORE-PREVIEW.md#户型设计) · 输入实测尺寸或导入底图手工描墙，调整门窗洞口，导出米制 GLB
+- [户型设计与漫游](apps/design-preview/CORE-PREVIEW.md#户型设计) · 根据实测尺寸或图纸建立户型，调整门窗，导出米制 GLB
+- [户型识别与实景分析](apps/design-preview/CORE-PREVIEW.md#本机识别户型) · 校正斜拍图纸，生成可编辑的房间和门窗，核对照片或视频中的物品
 - [湖畔居与建模工具](tools/house/README.md) · 「我的家」直接打开住宅样板，原收纳操作保留在「房间管理」
 - [操作指南和验收截图](apps/design-preview/CORE-PREVIEW.md) · [测试记录](apps/design-preview/QA.md)
 

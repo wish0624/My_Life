@@ -1,0 +1,284 @@
+.scan .scan-back svg {
+  transform: rotate(180deg);
+}
+.scan .fp-board polygon,
+.scan .fp-board [data-pin] {
+  cursor: pointer;
+}
+.scan .scan-label text {
+  paint-order: stroke fill;
+  stroke: #fffdf8;
+  stroke-linejoin: round;
+}
+.scan .scan-loading {
+  position: absolute;
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  background: #fffefa;
+  padding: 14px 20px;
+  border: 1px solid var(--line);
+  box-shadow: 0 8px 30px #22392914;
+  border-radius: 15px;
+}
+.scan .scan-summary {
+  margin-bottom: 22px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.scan .scan-summary strong {
+  display: inline-block;
+  margin-right: 4px;
+  font-size: 36px;
+  font-weight: 550;
+  letter-spacing: -0.04em;
+  color: var(--ink);
+}
+.scan .scan-summary span {
+  font-size: 13px;
+}
+.scan .scan-tabs {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+  border-radius: 13px;
+  background: #f2f3ee;
+  padding: 4px;
+  margin-bottom: 10px;
+}
+.scan .scan-tabs button {
+  flex: 1;
+  min-height: 37px;
+  border-radius: 10px;
+  font-size: 14px;
+}
+.scan .scan-tabs button[aria-pressed='true'] {
+  background: #fffefa;
+  box-shadow: 0 2px 6px #22392914;
+  color: var(--accent);
+}
+.scan .scan-tabs i {
+  height: 6px;
+  width: 6px;
+  border-radius: 50%;
+  background: #b3672a;
+}
+.scan .scan-items {
+  display: grid;
+  gap: 2px;
+}
+.scan .scan-item {
+  display: flex;
+  padding: 6px 9px;
+  gap: 7px;
+  align-items: center;
+  border-radius: 12px;
+  border: 1px solid transparent;
+  min-width: 0;
+}
+.scan .scan-item[data-active='true'] {
+  background: #edf4ef;
+  border-color: #dae8dc;
+}
+.scan .scan-item[data-skipped='true'] input:not([type='checkbox']),
+.scan .scan-item[data-skipped='true'] button {
+  color: #7a847e;
+  text-decoration: line-through;
+}
+.scan input[type='checkbox']:not([hidden]) {
+  flex: none;
+  height: 18px;
+  width: 18px;
+  padding: 0;
+  margin: 0;
+  accent-color: var(--accent);
+  cursor: pointer;
+}
+.scan .scan-item input:not([type='checkbox']) {
+  font-size: 14px;
+  background: transparent;
+  min-width: 0;
+  border: 1px solid transparent;
+  margin: 0;
+  padding: 0 6px;
+  height: 39px;
+  color: var(--ink);
+  font-weight: 550;
+  flex: 1;
+}
+.scan .scan-item input:not([type='checkbox']):is(:hover, :focus):enabled {
+  background: #fff;
+  border-color: #d7ddd7;
+}
+.scan .scan-item button {
+  color: #465e54;
+  font-size: 13px;
+  padding: 0 3px;
+  min-height: 38px;
+}
+.scan .scan-opening button {
+  flex: 1;
+  justify-content: start;
+  gap: 10px;
+  color: var(--ink);
+}
+.scan .scan-opening b {
+  display: inline-grid;
+  place-items: center;
+  height: 25px;
+  width: 25px;
+  border-radius: 50%;
+  font-size: 12px;
+  font-weight: 600;
+  background: #194a3c;
+  color: white;
+}
+.scan .scan-opening[data-active='true'] b {
+  background: #a14f24;
+}
+.scan .scan-opening small {
+  color: #91491b;
+  font-size: 12px;
+}
+.scan .scan-opening button.scan-verify {
+  flex: none;
+  min-height: 32px;
+  padding: 0 6px;
+  color: #8a441e;
+  background: #f9eada;
+  font-size: 12px;
+}
+.scan .scan-item select,
+.scan-settings select {
+  border-radius: 9px;
+  padding: 0 10px;
+  color: var(--ink);
+  font: inherit;
+  font-size: 14px;
+  height: 39px;
+  background: #fffefa;
+  border: 1px solid var(--line);
+  cursor: pointer;
+}
+.scan .scan-opening select {
+  min-width: 76px;
+}
+.scan .scan-keep,
+.scan-settings label,
+.scan-settings summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--ink);
+  font-size: 13px;
+  min-height: 44px;
+  cursor: pointer;
+}
+.scan .scan-settings {
+  margin-top: 14px;
+  padding: 6px 0;
+  border-top: 1px solid var(--line);
+}
+.scan-settings summary {
+  font-weight: 550;
+}
+.scan-settings summary::-webkit-details-marker {
+  display: none;
+}
+.scan-settings summary svg:last-child {
+  margin-left: auto;
+  transform: rotate(90deg);
+}
+.scan-settings[open] summary svg:last-child {
+  transform: rotate(-90deg);
+}
+.scan aside .scan-settings p {
+  margin: 4px 0 14px;
+}
+.scan-settings select,
+.scan .scan-settings button {
+  width: 100%;
+}
+.scan .scan-settings button {
+  background: #e4eee8;
+  color: var(--accent);
+}
+.scan aside p.scan-warn {
+  color: #92541c;
+  background: #faf0df;
+  padding: 10px;
+  border-radius: 10px;
+}
+.scan-error h2 {
+  font-size: 18px;
+  font-weight: 610;
+}
+.scan .scan-error p {
+  margin-block: 10px 18px;
+}
+.scan aside .scan-error p[role='alert'] {
+  color: #8c4422;
+}
+@media (max-width: 760px) and (orientation: portrait) {
+  .scan .scan-summary {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  .scan .scan-summary strong {
+    font-size: 23px;
+    margin-right: 1px;
+  }
+  .scan .scan-summary span {
+    font-size: 12px;
+  }
+  .scan .scan-tabs {
+    margin-bottom: 6px;
+  }
+  .scan .scan-item {
+    padding: 3px 8px;
+  }
+  .scan .scan-item input:not([type='checkbox']),
+  .scan .scan-item select,
+  .scan-settings select {
+    font-size: 16px;
+  }
+  .scan .fp-switch button {
+    padding-inline: 8px;
+    gap: 3px;
+  }
+  .scan .fp-switch svg {
+    display: none;
+  }
+  .scan .scan-items {
+    gap: 0;
+  }
+}
+@media (max-width: 420px) {
+  .scan .fp-switch button {
+    font-size: 12px;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 365px) {
+  .scan .fp-switch button {
+    min-width: 32px;
+    padding-inline: 4px;
+  }
+  .scan .scan-summary span {
+    font-size: 11px;
+  }
+  .scan .scan-summary strong {
+    font-size: 21px;
+  }
+}
+@media (max-height: 530px) and (orientation: landscape) {
+  .scan .scan-summary {
+    margin-bottom: 6px;
+  }
+  .scan .scan-summary strong {
+    font-size: 23px;
+  }
+}

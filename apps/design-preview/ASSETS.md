@@ -31,9 +31,16 @@ Create ONE ultra-wide 3:1 landscape product-render sprite sheet for a high-end s
 
 [补充物品图集](public/assets/storage-studio/item-extras.webp)由内置 ImageGen 生成并编码为 WebP，按三行三列展示画册、手账、剪刀、镜头布、遥控器、香薰、创可贴、披肩毯和手柄。该图集仅用于原有样例缺图时的显示，不写入用户照片或备份字段。
 
+## 住宅 P5 本机识别
+
+- 户型示例由 `src/house/recognition/example.ts` 在浏览器画成 1260 × 950 像素底图，长边标注 10.40 米。识别器只接收栅格像素、图幅和标尺等参数，墙线、家具和房间名均未作为识别答案传入。
+- [示例照片](public/assets/vision/lakehouse.webp)与 [6 秒短片](public/assets/vision/lakehouse.mp4)取自本项目「湖畔居」三维画布。用 Chromium 逐帧旋转客厅、书房、卧室的相机，FFmpeg 把 108 帧编码为 1024 × 640、18 fps 的无声 H.264 视频。示例照片取自书房，所有示例与本地选取的文件走相同的像素处理路径。
+- [NanoDet 2022nov](public/assets/vision/nanodet-2022nov.onnx) 使用 [OpenCV Zoo 固定版本](https://github.com/opencv/opencv_zoo/tree/48b10fa505aeb51fbd127fc60a5c660040e823b7/models/object_detection_nanodet)的 416 × 416 ONNX 权重。[Apache 2.0 许可](public/licenses/nanodet-Apache-2.0.txt)。文件大小 3,800,954 字节，SHA-256 为 `4b82da9944b88577175ee23a459dce2e26e6e4be573def65b1055dc2d9720186`。构建中直接分发该文件，单元测试对照上游 Git LFS 指纹。未重新训练或修改权重。
+- [ONNX Runtime Web 1.31.1](https://github.com/microsoft/onnxruntime/tree/v1.31.1/js/web) 随 npm 锁文件安装。[MIT 许可](public/licenses/onnxruntime-MIT.txt)与[第三方声明](public/licenses/onnxruntime-ThirdPartyNotices.txt)随附。构建时从依赖中读取同版 WebAssembly，压缩为 `/assets/vision/ort-1.31.1.wasm.gz`。仅在选择实景素材后按需加载模型和运行库。推理在单线程 Worker 内执行，不使用第三方 CDN、远端推理或付费 API。
+
 ## 资源加载与隐私
 
-入口唤醒前不设置视频源，用户要求减少动态效果时只显示海报。`npm run build:html` 内嵌 MP4、海报、影棚图、衣橱样片、住宅 GLB、光照与材质纹理、字体及许可声明。示例图在备份中转为数据 URL。用户上传的照片仅来自运行时，不进入构建产物和验收截图。
+入口唤醒前不设置视频源，用户要求减少动态效果时只显示海报。`npm run build:html` 内嵌 MP4、海报、影棚图、衣橱样片、住宅 GLB、光照与材质纹理、识别模型、运行库、字体及许可声明。示例图在备份中转为数据 URL。用户选取的照片和视频只在运行时读取，不进入构建产物和验收截图。
 
 ## 摄影与字体
 

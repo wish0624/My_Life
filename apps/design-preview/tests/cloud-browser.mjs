@@ -84,6 +84,13 @@ try {
     await page.locator('.fp-board').waitFor();
   };
   await openPlan(a);
+  const writes=[];
+  const trackWrites=req=>{if(req.method()!=='GET') writes.push(new URL(req.url()).pathname);};
+  a.page.on('request',trackWrites);
+  await a.page.locator('.fp-vision-launch').click();
+  await a.page.locator('.vision input[type=file]').setInputFiles('public/assets/vision/lakehouse.webp');
+  await a.page.locator('.vision-items button').filter({hasText:'椅子'}).first().waitFor({timeout:45000});
+  await a.button('返回户型设计').click();
   const pixels = await a.page.evaluate(() => {
     const c=document.createElement('canvas');
     c.width=800; c.height=600;
@@ -96,7 +103,7 @@ try {
     name:'synthetic.png',mimeType:'image/png',buffer:Buffer.from(pixels,'base64'),
   });
   await a.page.locator('.fp-board image').waitFor();
-  await a.page.getByText('保存时底图会同步到当前账号。',{exact:false}).waitFor();
+  await a.page.getByText('保存时保留的底图会同步到账号。',{exact:false}).waitFor();
   for(const x of [100,700]){
     const point=await a.page.locator('.fp-board').evaluate((svg,x)=>{
       const p=new DOMPoint(x,100).matrixTransform(svg.getScreenCTM());
@@ -105,11 +112,16 @@ try {
     await a.page.mouse.click(...point);
   }
   await a.page.getByLabel('实际长度（米）').fill('6');
-  await a.button('确认比例').click();
-  await a.button('取消').click();
-  await a.button('矩形房间').click();
-  await a.page.getByLabel('房间名称').fill('云端工作室');
-  await a.button('添加房间').click();
+  await a.button('校准并识别').click();
+  await a.page.locator('.scan-summary').filter({hasText:'1 个房间'}).waitFor();
+  const includePlan=a.page.getByLabel('保存户型时同步底图到账号');
+  assert.equal(await includePlan.isChecked(),false);
+  await includePlan.check();
+  await a.page.getByLabel('候选房间 1 名称').fill('云端工作室');
+  await a.button('采用草图').click();
+  assert.deepEqual(writes,[]);
+  a.page.off('request',trackWrites);
+  console.log('PASS 账号模式下照片与底图在本机分析，默认不保留新底图，保存前无写请求');
   await a.button('保存户型').click();
   await a.page.getByText('已保存',{exact:true}).waitFor();
   const source=await a.page.locator('.fp-board image').getAttribute('href');

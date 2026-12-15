@@ -11,9 +11,13 @@ import { area, blankPlan, distance, planIssue, samplePlan } from './floorPlan';
 import type { FloorPlan, Outline, XY } from './floorPlan';
 import Drawing from './Drawing';
 import type { Tool } from './Drawing';
+import { exampleDrawing } from './recognition/example';
 import './editor.css';
 
 const Shell = lazy(() => import('./Shell'));
+const Recognition = lazy(() => import('./recognition/Recognition'));
+const Vision = lazy(() => import('./vision/Vision'));
+const Paper = lazy(() => import('./recognition/Paper'));
 type Props = {
   initial?: FloorPlan;
   save: (previous: FloorPlan | undefined, draft: FloorPlan) => Promise<FloorPlan>;
@@ -36,6 +40,12 @@ export default function PlanEditor({ initial, save }: Props) {
   const [staged, setStaged] = useState<FloorPlan>();
   const [fieldTouched, setFieldTouched] = useState(false);
   const [issue, report] = useState('');
+  const [scan, setScan] = useState<{ source: FloorPlan; example: boolean }>();
+  const [vision, setVision] = useState(false);
+  const [paper, setPaper] = useState(false);
+  const [unexported, setUnexported] = useState(false);
+  const inspecting = !!scan || vision || paper;
+  const trigger = useRef<HTMLElement | null>(null);
   const picker = useRef<HTMLInputElement>(null);
   const panel = useRef<HTMLElement>(null);
   const { scale, rooms, photo } = plan;
@@ -47,7 +57,7 @@ export default function PlanEditor({ initial, save }: Props) {
   const dimensions = resizing
     ? [bounds.w, bounds.h, bounds.x, bounds.y].map((v) => rounded(v * scale))
     : undefined;
-  const pending = dirty || marks.length > 0 || fieldTouched || inlineEdit;
+  const pending = dirty || marks.length > 0 || fieldTouched || inlineEdit || !!scan || paper || unexported;
   const stale = base !== initial && JSON.stringify(base) !== JSON.stringify(initial);
   function reloadDrawing() {
     if (pending && !window.confirm('载入最新版本将放弃当前修改，确定继续？')) return;
@@ -69,7 +79,10 @@ export default function PlanEditor({ initial, save }: Props) {
     }
     // Back/forward navigation stays in this document, so beforeunload alone is insufficient.
     function guard(e: Event) {
-      if (busy || !window.confirm('户型尚未保存，确定离开？')) {
+      const message = unexported
+        ? '离开会丢失实景核对结果和未保存的户型修改，确认离开？'
+        : '户型尚未保存，确定离开？';
+      if (busy || !window.confirm(message)) {
         e.preventDefault();
       }
     }
@@ -79,10 +92,10 @@ export default function PlanEditor({ initial, save }: Props) {
       window.removeEventListener('beforeunload', warn);
       window.removeEventListener('mylife:before-route', guard);
     };
-  }, [pending, busy]);
+  }, [pending, busy, unexported]);
   useEffect(() => {
     function shortcut(e: KeyboardEvent) {
-      if (e.isComposing || e.defaultPrevented || busy) return;
+      if (e.isComposing || e.defaultPrevented || busy || inspecting) return;
       if (walking) {
         if (e.key === 'Escape') {
           e.preventDefault();
@@ -90,7 +103,8 @@ export default function PlanEditor({ initial, save }: Props) {
         }
         return;
       }
-      const text = e.target instanceof Element && !!e.target.closest('input,select,textarea,[contenteditable]');
+      const text =
+        e.target instanceof Element && !!e.target.closest('input,select,textarea,[contenteditable]');
       if (e.key === 'Escape' && !text) {
         mode('edit');
         return;
@@ -100,7 +114,9 @@ export default function PlanEditor({ initial, save }: Props) {
       if (key === 's') {
         e.preventDefault();
         if (text && e.target instanceof HTMLElement) e.target.blur();
-        requestAnimationFrame(() => document.querySelector<HTMLButtonElement>('.fp header .fp-primary')?.click());
+        requestAnimationFrame(() =>
+          document.querySelector<HTMLButtonElement>('.fp header .fp-primary')?.click(),
+        );
       }
       if (!text && ['z', 'y'].includes(key)) {
         e.preventDefault();
@@ -189,6 +205,28 @@ export default function PlanEditor({ initial, save }: Props) {
     } finally {
       lock(false);
     }
+  }
+  function recognize(source: FloorPlan, example = false) {
+    trigger.current = document.activeElement as HTMLElement | null;
+    setScan({ source, example });
+  }
+  function exitScan() {
+    setScan(undefined);
+    setVision(false);
+    setPaper(false);
+    setUnexported(false);
+    requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+  }
+  function adopt(draft: FloorPlan) {
+    if (rooms.length && !sample && !window.confirm('采用后将替换当前草稿的房间和门窗，可撤销。确认继续？'))
+      return;
+    if (!change(draft)) return;
+    setScan(undefined);
+    choose(draft.rooms[0].id);
+    mode('edit');
+    requestAnimationFrame(() =>
+      document.querySelector<HTMLButtonElement>('.fp header .fp-primary')?.focus({ preventScroll: true }),
+    );
   }
   async function download() {
     lock(true);
@@ -298,15 +336,26 @@ export default function PlanEditor({ initial, save }: Props) {
             : rooms.length
               ? '点房间选中，拖动圆点改墙角，点墙长开门窗'
               : '新建矩形房间或沿底图描墙';
-  return (
-    <div className="fp" data-walking={walking} aria-busy={busy} inert={busy}>
+  const editor = (
+    <div
+      className="fp"
+      hidden={inspecting}
+      data-walking={walking}
+      aria-busy={busy}
+      inert={busy || inspecting}
+    >
       <header>
         <a href="#storage" aria-label="返回住宅">
           <Icon name="chevron" />
         </a>
-        <h1 id="home-title">户型设计</h1>
+        <h1 id={inspecting ? undefined : 'home-title'}>户型设计</h1>
         <span>{busy ? '处理中…' : pending ? '未保存' : sample ? '湖畔居 · 示例' : '已保存'}</span>
-        <button aria-label="撤销" title="撤销" disabled={!marks.length && !past.length} onClick={() => step(true)}>
+        <button
+          aria-label="撤销"
+          title="撤销"
+          disabled={!marks.length && !past.length}
+          onClick={() => step(true)}
+        >
           <Icon name="undo" />
         </button>
         <button
@@ -427,6 +476,33 @@ export default function PlanEditor({ initial, save }: Props) {
                 </button>
               </div>
             )}
+            <div className="fp-local-tools">
+              <button
+                className="fp-scan-launch"
+                onClick={() => (photo ? recognize(plan) : recognize(exampleDrawing(), true))}
+                disabled={locked || (!!photo && !scale)}
+              >
+                <Icon name="focus" size={20} />
+                <span>
+                  <b>识别户型</b>
+                  <small>{photo ? (scale ? '提取房间门窗' : '请先校准尺寸') : '试用示例'}</small>
+                </span>
+              </button>
+              <button
+                className="fp-vision-launch"
+                disabled={locked}
+                onClick={(e) => {
+                  trigger.current = e.currentTarget;
+                  setVision(true);
+                }}
+              >
+                <Icon name="camera" size={20} />
+                <span>
+                  <b>实景分析</b>
+                  <small>照片与视频</small>
+                </span>
+              </button>
+            </div>
             <div className="fp-modes">
               <button disabled={locked} onClick={() => mode('scale')}>
                 校准尺寸
@@ -457,7 +533,8 @@ export default function PlanEditor({ initial, save }: Props) {
             onSubmit={(e) => {
               e.preventDefault();
               if (marks.length !== 2) return;
-              const ratio = Number(new FormData(e.currentTarget).get('metres')) / distance(marks[0], marks[1]);
+              const ratio =
+                Number(new FormData(e.currentTarget).get('metres')) / distance(marks[0], marks[1]);
               const factor = scale ? ratio / scale : 1;
               const adjusted = { ...plan, scale: ratio };
               if (plan.openings)
@@ -466,36 +543,75 @@ export default function PlanEditor({ initial, save }: Props) {
                   width: rounded(o.width * factor),
                   offset: rounded(o.offset * factor),
                 }));
-              if (change(adjusted)) mode(rooms.length ? 'edit' : 'draw');
+              if (photo && (e.nativeEvent as SubmitEvent).submitter?.getAttribute('value') === 'scan') {
+                const problem = planIssue({ ...adjusted, rooms: [], openings: [] });
+                if (problem) report(problem);
+                else recognize(adjusted);
+              } else if (change(adjusted)) mode(rooms.length ? 'edit' : 'draw');
             }}
           >
             <div className="fp-panel-title">
               <b>校准尺寸</b>
+              {photo && !rooms.length && (
+                <button
+                  className="fp-paper-tool"
+                  type="button"
+                  onClick={(e) => {
+                    trigger.current = e.currentTarget;
+                    setPaper(true);
+                  }}
+                >
+                  <Icon name="focus" size={16} />
+                  裁切与拉正
+                </button>
+              )}
             </div>
             <p>
               在图上点选两个端点，输入实测长度。校准会调整整张图的比例。
-              {photo && (hosted ? '保存时底图会同步到当前账号。' : '底图随户型保存在此浏览器。')}
+              {photo && (hosted ? '保存时保留的底图会同步到账号。' : '适合墙线清晰的正视户型图。')}
             </p>
             <label>
               实际长度（米）
-              <input type="number" name="metres" min=".05" max="300" step="any" placeholder="例如 4.8" required />
+              <input
+                type="number"
+                name="metres"
+                min=".05"
+                max="300"
+                step="any"
+                placeholder="例如 4.8"
+                required
+              />
             </label>
-            <div className="fp-row">
+            <div className={photo ? 'fp-row fp-calibrate' : 'fp-row'}>
               <button type="button" onClick={() => mode('edit')}>
                 取消
               </button>
-              <button className="fp-primary" disabled={marks.length !== 2}>
+              <button className={photo ? undefined : 'fp-primary'} disabled={marks.length !== 2}>
                 确认比例
               </button>
+              {photo && (
+                <button className="fp-primary" type="submit" value="scan" disabled={marks.length !== 2}>
+                  <Icon name="focus" size={16} />
+                  校准并识别
+                </button>
+              )}
             </div>
           </form>
         ) : tool === 'draw' ? (
-          <div className="fp-row">
-            <button onClick={() => mode('edit')}>取消</button>
-            <button className="fp-primary" disabled={marks.length < 3} onClick={() => add(marks)}>
-              闭合房间 · {marks.length} 点
-            </button>
-          </div>
+          <>
+            {photo && !marks.length && (
+              <button className="fp-scan-again" onClick={() => recognize(plan)}>
+                <Icon name="focus" size={18} />
+                识别户型
+              </button>
+            )}
+            <div className="fp-row">
+              <button onClick={() => mode('edit')}>取消</button>
+              <button className="fp-primary" disabled={marks.length < 3} onClick={() => add(marks)}>
+                闭合房间 · {marks.length} 点
+              </button>
+            </div>
+          </>
         ) : tool === 'rect' || resizing ? (
           <form
             onChange={(e) => rectangle(new FormData(e.currentTarget))}
@@ -663,5 +779,37 @@ export default function PlanEditor({ initial, save }: Props) {
         )}
       </aside>
     </div>
+  );
+  // Keep unsaved measurements, viewport and form controls mounted while
+  // reviewing a suggestion. Only explicit adoption mutates the undo stack.
+  return (
+    <>
+      {editor}
+      {scan && (
+        <Suspense fallback={<p className="storage-loading">正在打开识别工具…</p>}>
+          <Recognition source={scan.source} example={scan.example} onClose={exitScan} onAdopt={adopt} />
+        </Suspense>
+      )}
+      {vision && (
+        <Suspense fallback={<p className="storage-loading">正在打开实景分析…</p>}>
+          <Vision plan={plan} onClose={exitScan} onDirty={setUnexported} />
+        </Suspense>
+      )}
+      {paper && photo && (
+        <Suspense fallback={<p className="storage-loading">正在读取纸张…</p>}>
+          <Paper
+            source={photo}
+            onClose={exitScan}
+            onApply={(page) => {
+              if (change({ ...plan, ...page, scale: 0 })) {
+                mode('scale');
+                setPaper(false);
+                requestAnimationFrame(() => trigger.current?.focus({ preventScroll: true }));
+              }
+            }}
+          />
+        </Suspense>
+      )}
+    </>
   );
 }

@@ -7,20 +7,37 @@ import { boxOf, labelPlace, shiftWall, winding } from './architecture';
 import { edgeFeatures, measuredEdge, sameEdge, wallLayout } from './walls';
 
 export type Tool = 'edit' | 'scale' | 'draw' | 'rect' | 'resize' | 'wall';
+type Review = {
+  original: boolean;
+  excluded: Set<string>;
+  pins?: Map<string, number>;
+  focused: string;
+  select: (id: string) => void;
+};
 type Props = {
   plan: FloorPlan;
   active: string;
-  tool: Tool;
-  marks: XY[];
+  tool?: Tool;
+  marks?: XY[];
   edge?: number;
-  staged: boolean;
+  staged?: boolean;
+  review?: Review;
   choose: (id: string) => void;
-  mark: (p: XY, close: boolean) => void;
-  move: (i: number, point: XY) => void;
-  shift: (edge: number, pos: number) => void;
-  inspect: (edge: number) => void;
+  mark?: (p: XY, close: boolean) => void;
+  move?: (i: number, point: XY) => void;
+  shift?: (edge: number, pos: number) => void;
+  inspect?: (edge: number) => void;
 };
-type Gesture = { x: number; y: number; corner?: number; wall?: number; room?: string; pan: XY; drag: boolean };
+type Gesture = {
+  x: number;
+  y: number;
+  corner?: number;
+  wall?: number;
+  room?: string;
+  pin?: string;
+  pan: XY;
+  drag: boolean;
+};
 const clamp = (n: number, max: number) => Math.max(0, Math.min(max, n));
 const mid = (a: XY, b: XY): XY => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2];
 const translate = ([x, y]: XY) => 'translate(' + x + ',' + y + ')';
@@ -30,7 +47,8 @@ export default function Drawing({
   plan,
   active,
   tool,
-  marks,
+  marks = [],
+  review,
   edge,
   staged,
   choose,
@@ -84,7 +102,7 @@ export default function Drawing({
   }
   function down(e: PointerEvent<SVGSVGElement>) {
     if (!e.isPrimary || e.button !== 0) return;
-    const { corner, room, wall } = staged ? {} : (e.target as SVGElement).dataset;
+    const { corner, room, wall, pin } = staged ? {} : (e.target as SVGElement).dataset;
     gesture.current = {
       x: e.clientX,
       y: e.clientY,
@@ -92,6 +110,7 @@ export default function Drawing({
       corner: corner === undefined ? undefined : Number(corner),
       wall: wall === undefined ? undefined : Number(wall),
       room,
+      pin,
       drag: false,
     };
     e.currentTarget.setPointerCapture(e.pointerId);
@@ -140,27 +159,35 @@ export default function Drawing({
     if (!e.isPrimary || !g) return;
     clear();
     if (g.drag) {
-      if (g.corner !== undefined) move(g.corner, point(e));
+      if (g.corner !== undefined) move?.(g.corner, point(e));
       if (current && g.wall !== undefined) {
         const pos = wallPos(e, g);
-        if (pos !== null) shift(g.wall, pos);
+        if (pos !== null) shift?.(g.wall, pos);
       }
       return;
     }
+    if (review) {
+      if (g.pin) review.select(g.pin);
+      else if (g.room) choose(g.room);
+      return;
+    }
     if (editing) {
-      if (g.wall !== undefined) inspect(g.wall);
+      if (g.wall !== undefined) inspect?.(g.wall);
       else if (g.room && g.room !== active) choose(g.room);
       return;
     }
     if (tool !== 'draw' && tool !== 'scale') return;
     const p = point(e);
-    mark(p, tool === 'draw' && marks.length > 2 && distance(p, marks[0]) * e.currentTarget.getScreenCTM()!.a < 14);
+    mark?.(
+      p,
+      tool === 'draw' && marks.length > 2 && distance(p, marks[0]) * e.currentTarget.getScreenCTM()!.a < 14,
+    );
   }
   return (
     <>
       <svg
         className="fp-board"
-        data-tool={tool}
+        data-tool={review ? 'review' : tool}
         aria-label="户型绘图区"
         viewBox={vb.join(' ')}
         onPointerDown={down}
@@ -184,11 +211,16 @@ export default function Drawing({
         </defs>
         <rect width={w} height={h} fill="#fffefa" stroke="#c6c9bf" strokeWidth={2 * u} />
         {photo ? (
-          <image href={photo} width={w} height={h} opacity={tool === 'scale' ? 1 : 0.72} />
+          <image
+            href={photo}
+            width={w}
+            height={h}
+            opacity={tool === 'scale' || review?.original ? 1 : review ? 0.44 : 0.72}
+          />
         ) : (
           !!step && <rect width={w} height={h} fill="url(#fp-meter)" />
         )}
-        {!!scale && (
+        {!!scale && !review?.original && (
           <g className="fp-ruler" fontSize={28 * u} textAnchor="middle" fill="#606e68" pointerEvents="none">
             <path
               d={`M${span.x} ${-32 * u} h${span.w}
@@ -209,88 +241,158 @@ export default function Drawing({
             </text>
           </g>
         )}
-        {draft.rooms.map((r, i) => {
-          const { x, y, space } = labelPlace(r.points);
-          const unit = Math.min(u * 1.03, space / 125);
-          const limit = Math.max(2, Math.min(9, Math.floor(space / 20 / unit)));
-          return (
-            <g key={r.id}>
-              <polygon
-                data-room={r.id}
-                points={r.points.join(' ')}
-                stroke="#35473f"
-                strokeLinejoin="round"
-                strokeWidth={lineWidth}
-                fill={r === picked && (editing || sizing) ? '#acdacc' : i % 2 ? '#e6dac2' : '#f0e7d5'}
-                fillOpacity={photo ? 0.26 : 0.72}
-              />
-              {unit > 0.54 * u && (
-                <g pointerEvents="none" textAnchor="middle" fill="#293d36">
-                  <text x={x} y={y - 5 * unit} fontSize={34 * unit} fontWeight="600">
-                    {r.name.length > limit ? r.name.slice(0, limit - 1) + '…' : r.name}
-                  </text>
-                  <text x={x} y={y + 36 * unit} fontSize={27 * unit}>
-                    {area(r.points, scale).toFixed(2)} m²
-                  </text>
-                </g>
-              )}
-            </g>
-          );
-        })}
-        <g pointerEvents="none">
-          {walls.map((wall, index) => {
-            const chosen = edge !== undefined && wall.sides.some((s) => sameEdge(s, { roomId: active, edge }));
-            if (!chosen && !wall.holes.length) return null;
-            const color = chosen ? '#b65c28' : '#35473f';
-            const start: XY = [wall.a[0] / scale, wall.a[1] / scale];
+        {!review?.original &&
+          draft.rooms.map((r, i) => {
+            const { x, y, space } = labelPlace(r.points);
+            const unit = Math.min(u * 1.03, space / 125);
+            const limit = Math.max(2, Math.min(9, Math.floor(space / 20 / unit)));
+            const omitted = review?.excluded.has(r.id);
             return (
-              <g key={index} transform={translate(start) + ' rotate(' + angle(wall.a, wall.b) + ')'}>
-                {chosen && (
-                  <path d={'M0 0 H' + wall.length / scale} stroke={color} strokeWidth={lineWidth + 2 * u} />
+              <g key={r.id} opacity={omitted ? 0.32 : 1}>
+                <polygon
+                  data-room={r.id}
+                  points={r.points.join(' ')}
+                  stroke={review ? '#166753' : '#35473f'}
+                  strokeLinejoin="round"
+                  strokeWidth={review ? 6 * u : lineWidth}
+                  strokeDasharray={omitted ? 14 * u : undefined}
+                  fill={
+                    r === picked && (editing || sizing || review) ? '#acdacc' : i % 2 ? '#e6dac2' : '#f0e7d5'
+                  }
+                  fillOpacity={review ? (r === picked ? 0.63 : 0.25) : photo ? 0.26 : 0.72}
+                />
+                {unit > 0.54 * u && (
+                  <g
+                    pointerEvents="none"
+                    textAnchor="middle"
+                    fill="#293d36"
+                    className={review ? 'scan-label' : undefined}
+                    strokeWidth={6 * unit}
+                  >
+                    <text x={x} y={y - 5 * unit} fontSize={34 * unit} fontWeight="600">
+                      {r.name.length > limit ? r.name.slice(0, limit - 1) + '…' : r.name}
+                    </text>
+                    <text x={x} y={y + 36 * unit} fontSize={27 * unit}>
+                      {area(r.points, scale).toFixed(2)} m²
+                    </text>
+                  </g>
                 )}
-                {wall.holes.map(({ opening: o, from }) => {
-                  const width = o.width / scale;
-                  const side = wall.sides.find((s) => sameEdge(s, o))!;
-                  const owner = draft.rooms.find((r) => r.id === o.roomId)!;
-                  const sign = (side.end > side.start ? 1 : -1) * winding(owner.points);
-                  return (
-                    <g
-                      key={o.id}
-                      transform={'translate(' + from / scale + ',0) scale(1,' + sign + ')'}
-                      data-opening={o.id}
-                    >
-                      <rect y={-lineWidth / 2 - 1.5 * u} width={width} height={lineWidth + 3 * u} fill="#fffefa" />
-                      {o.kind === 'window' ? (
-                        <>
-                          <rect
-                            width={width}
-                            y={-lineWidth * 0.43}
-                            height={lineWidth * 0.86}
-                            fill="#d4ebed"
-                            stroke={color}
-                            strokeWidth={2 * u}
-                          />
-                          <path d={'M0 0 H' + width} stroke={color} strokeWidth={1.7 * u} />
-                        </>
-                      ) : (
-                        <>
-                          <path d={'M0 0 V' + width} stroke={color} strokeWidth={3.5 * u} />
-                          <path
-                            d={'M0 ' + width + ' A' + width + ' ' + width + ' 0 0 0 ' + width + ' 0'}
-                            fill="none"
-                            stroke={color}
-                            strokeOpacity=".65"
-                            strokeWidth={2 * u}
-                          />
-                        </>
-                      )}
-                    </g>
-                  );
-                })}
               </g>
             );
           })}
-        </g>
+        {!review?.original && (
+          <g pointerEvents="none">
+            {walls.map((wall, index) => {
+              const chosen =
+                edge !== undefined && wall.sides.some((s) => sameEdge(s, { roomId: active, edge }));
+              if (!chosen && !wall.holes.length) return null;
+              const color = chosen ? '#b65c28' : review ? '#14634e' : '#35473f';
+              const start: XY = [wall.a[0] / scale, wall.a[1] / scale];
+              return (
+                <g key={index} transform={translate(start) + ' rotate(' + angle(wall.a, wall.b) + ')'}>
+                  {chosen && (
+                    <path d={'M0 0 H' + wall.length / scale} stroke={color} strokeWidth={lineWidth + 2 * u} />
+                  )}
+                  {wall.holes.map(({ opening: o, from }) => {
+                    const width = o.width / scale;
+                    const side = wall.sides.find((s) => sameEdge(s, o))!;
+                    const owner = draft.rooms.find((r) => r.id === o.roomId)!;
+                    const sign = (side.end > side.start ? 1 : -1) * winding(owner.points);
+                    return (
+                      <g
+                        key={o.id}
+                        transform={'translate(' + from / scale + ',0) scale(1,' + sign + ')'}
+                        data-opening={o.id}
+                      >
+                        <rect
+                          y={-lineWidth / 2 - 1.5 * u}
+                          width={width}
+                          height={lineWidth + 3 * u}
+                          fill="#fffefa"
+                        />
+                        {o.kind === 'window' ? (
+                          <>
+                            <rect
+                              width={width}
+                              y={-lineWidth * 0.43}
+                              height={lineWidth * 0.86}
+                              fill="#d4ebed"
+                              stroke={color}
+                              strokeWidth={2 * u}
+                            />
+                            <path d={'M0 0 H' + width} stroke={color} strokeWidth={1.7 * u} />
+                          </>
+                        ) : photo ? (
+                          <path
+                            d={
+                              'M0 ' +
+                              -lineWidth / 2 +
+                              ' v' +
+                              lineWidth +
+                              ' M' +
+                              width +
+                              ' ' +
+                              -lineWidth / 2 +
+                              ' v' +
+                              lineWidth +
+                              ' M0 0 H' +
+                              width
+                            }
+                            stroke={color}
+                            strokeWidth={2.5 * u}
+                            strokeDasharray={5 * u + ' ' + 4 * u}
+                            fill="none"
+                          />
+                        ) : (
+                          <>
+                            <path d={'M0 0 V' + width} stroke={color} strokeWidth={3.5 * u} />
+                            <path
+                              d={'M0 ' + width + ' A' + width + ' ' + width + ' 0 0 0 ' + width + ' 0'}
+                              fill="none"
+                              stroke={color}
+                              strokeOpacity=".65"
+                              strokeWidth={2 * u}
+                            />
+                          </>
+                        )}
+                      </g>
+                    );
+                  })}
+                </g>
+              );
+            })}
+          </g>
+        )}
+        {review?.pins &&
+          !review.original &&
+          walls.map((wall) =>
+            wall.holes.map(({ opening: o, from }) => {
+              const t = (from + o.width / 2) / wall.length;
+              const p = wall.a.map((a, j) => (a + t * (wall.b[j] - a)) / scale) as XY;
+              const on = review.focused === o.id;
+              return (
+                <g key={o.id} transform={translate(p)} cursor="pointer">
+                  <circle
+                    data-pin={o.id}
+                    r={u * (on ? 29 : 24)}
+                    fill={on ? '#a14f24' : '#194a3c'}
+                    stroke="white"
+                    strokeWidth={u * 3}
+                  />
+                  <text
+                    y={8 * u}
+                    textAnchor="middle"
+                    pointerEvents="none"
+                    fontSize={24 * u}
+                    fontWeight="600"
+                    fill="white"
+                  >
+                    {review.pins?.get(o.id)}
+                  </text>
+                </g>
+              );
+            }),
+          )}
         {(editing || sizing) &&
           picked &&
           picked.points.map((a, j, pts) => {
@@ -303,6 +405,7 @@ export default function Drawing({
             const { openings } = edgeFeatures(walls, { roomId: active, edge: j });
             const doors = openings.filter((o) => o.kind === 'door');
             if (
+              !photo &&
               doors.some(
                 (o) => Math.abs((o.offset + o.width / 2) / scale - len / 2) < o.width / scale / 2 + 66 * u,
               )
@@ -335,9 +438,9 @@ export default function Drawing({
                     }
                   >
                     <rect
-                      x={-58 * u}
+                      x={(photo ? -51 : -58) * u}
                       y={-21 * u}
-                      width={116 * u}
+                      width={(photo ? 102 : 116) * u}
                       height={42 * u}
                       rx={10 * u}
                       fill={edge === j ? '#b65c28' : '#35473f'}

@@ -10,6 +10,7 @@ MyLife 是一个个人生活管理 Web 应用：一台深色「光启控制台�
 
 - 入口使用双轨 VESPER 核心、本地烘焙的粒子海浪视频和玻璃卡片。总览提供搜索、快捷操作和最近记录。
 - 「我的衣橱」包含衣物、形象和穿搭。「我的家」从湖畔居进入，提供[户型设计](../apps/design-preview/CORE-PREVIEW.md#户型设计)、结构漫游与 GLB 导出。房间管理保留 3D 暖木空间或实景照片、家具画廊与全屋清单。房间、家具、隔层和嵌套收纳盒共用一套记录。
+- 住宅 P5 支持[本机识别户型](../apps/design-preview/CORE-PREVIEW.md#本机识别户型)与[实景分析](../apps/design-preview/CORE-PREVIEW.md#实景分析)。定标后的图纸可生成三维结构草图。照片与视频可用于核对常见物品和导出清单，暂不直接写入库存。
 - 站点按需加载 3D。开启减少动态效果时镜头直接到位，WebGL 不可用时可用平面图、搜索和房间管理中的家具画廊。
 - 体验和限制见[操作指南](../apps/design-preview/CORE-PREVIEW.md)与[测试记录](../apps/design-preview/QA.md)。
 
